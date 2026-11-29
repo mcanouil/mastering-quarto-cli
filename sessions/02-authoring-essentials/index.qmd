@@ -270,7 +270,7 @@ See [Table basics](https://quarto.org/docs/authoring/tables.html) for more.
 
 ::: {.fragment fragment-index="1"}
 
-**Inline maths:** `$E = mc^2$` renders as $E = mc^2$.
+**Inline maths:** `$E = mc^2$` renders as [$E = mc^2$]{alt="E equals m c squared"}.
 
 :::
 
@@ -516,6 +516,7 @@ flowchart LR
 
 ```{mermaid}
 %%| fig-width: 5
+%%| fig-alt: "Flowchart: a qmd file goes through Jupyter or knitr to a md file, which Pandoc converts to PDF, HTML and DOCX."
 flowchart LR
   qmd --> J([Jupyter])
   qmd --> K([knitr])
@@ -823,7 +824,7 @@ See [Custom Float Cross-Reference Types](https://quarto.org/docs/authoring/cross
 
 ::: {.fragment fragment-index="1"}
 
-#### Setup Required
+### Setup Required
 
 - Bibliography file (`.bib`, `.bibtex`, etc.).
 - Optional: CSL file for custom styling.
@@ -832,7 +833,7 @@ See [Custom Float Cross-Reference Types](https://quarto.org/docs/authoring/cross
 
 ::: {.fragment fragment-index="2"}
 
-#### YAML Configuration
+### YAML Configuration
 
 ```yaml
 bibliography: references.bib
@@ -843,7 +844,7 @@ csl: nature.csl  # Optional custom style
 
 ::: {.fragment fragment-index="3"}
 
-#### Bibliography Generation
+### Bibliography Generation
 
 - Automatic placement at document end.
 - Use `## References {#refs}` for custom placement.
@@ -857,7 +858,7 @@ csl: nature.csl  # Optional custom style
 
 ::: {.fragment fragment-index="4"}
 
-#### Citation Syntax
+### Citation Syntax
 
 - `[@author2023]` → (Author 2023)
 - `[@author2023, p. 15]` → (Author 2023, 15)

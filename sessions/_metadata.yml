@@ -1,28 +1,25 @@
 date: today
 format:
-  mcanouil-html:
-    shift-heading-level-by: 1
-  mcanouil-typst:
+  atelier-html:
+    extensions:
+      offset-headings:
+        by: 1
+  atelier-typst:
     output-file: workshop.pdf
-    list-of: false
-    title-page: false
-  mcanouil-revealjs:
+  atelier-revealjs:
     # date-format: "[To Be Announced]" # To be removed when publishing
     output-file: slides
     # code-block-height: "600px"
     revealjs-plugins:
       - attribution
-    extensions:
-      mcanouil:
-        grid-background: false
 format-links:
-  - mcanouil-html
-  - format: mcanouil-typst
+  - atelier-html
+  - format: atelier-typst
     text: Typst (PDF)
     attr:
       target: _blank
       rel: noopener noreferrer
-  - format: mcanouil-revealjs
+  - format: atelier-revealjs
     text: Slides (HTML)
     attr:
       target: _blank

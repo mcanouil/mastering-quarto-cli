@@ -3,18 +3,14 @@ title: "Mastering Quarto CLI: From Authoring to Publishing"
 subtitle: "Program"
 title-prefix: ""
 format:
-  mcanouil-html: default
-  mcanouil-typst:
+  atelier-html: default
+  atelier-typst:
     title: "Mastering Quarto CLI"
     subtitle: "From Authoring to Publishing"
     output-file: mastering-quarto-cli-program
-    title-page: false
-    section-page: false
-    section-pagebreak: false
-    list-of: false
 format-links:
-  - mcanouil-html
-  - format: mcanouil-typst
+  - atelier-html
+  - format: atelier-typst
     text: Program (PDF)
     attr:
       target: _blank
