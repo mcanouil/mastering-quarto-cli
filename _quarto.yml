@@ -15,6 +15,22 @@ project:
     - "sessions/06-publishing/index.qmd"
     - "sessions/07-closing-next-steps/index.qmd"
 
+author:
+  - name:
+      given: Mickaël
+      family: CANOUIL
+    degrees: Ph.D.
+    email: pro@mickael.canouil.dev
+    orcid: 0000-0002-3396-4549
+    url: https://mickael.canouil.fr
+    attributes:
+      corresponding: true
+    affiliations:
+      - name: Independent Contractor
+        city: Lille
+        country: France
+
+date: today
 date-modified: today
 
 copyright: "© 2026 Mickaël CANOUIL"
