@@ -270,7 +270,7 @@ See [Table basics](https://quarto.org/docs/authoring/tables.html) for more.
 
 ::: {.fragment fragment-index="1"}
 
-**Inline maths:** `$E = mc^2$` renders as [$E = mc^2$]{alt="E equals m c squared"}.
+**Inline maths:** `$E = mc^2$` renders as [$E = mc^2$]{atelier-typst:alt="E equals m c squared"}.
 
 :::
 
