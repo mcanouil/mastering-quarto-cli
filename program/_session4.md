@@ -1,7 +1,8 @@
 ## Session 4: Formats & Projects
 
-::: {style="display: none;"}
-::: {#session4a}
+::: {atelier-revealjs:layout-ncol="2" atelier-revealjs:style="font-size: 60%;"}
+
+::: {}
 
 - **Quarto Projects**
   - Project types and architecture: default, website, blog, manuscript, book.
@@ -9,7 +10,8 @@
   - Understanding project structure and configuration files.
 
 :::
-::: {#session4b}
+
+::: {}
 
 - **Multiple Formats**
   - Multi-format output optimisation with format-specific options.
@@ -17,7 +19,8 @@
   - Cross-format resource management and figure optimisation.
 
 :::
-::: {#session4c}
+
+::: {}
 
 - **Advanced Project Features**
   - Shared metadata and configuration with \_metadata.yml.
@@ -26,24 +29,5 @@
   - Environment variables and resource management.
 
 :::
-:::
 
-::: {.content-visible unless-format="revealjs" unless-format="typst"}
-::: {reuse="session4a"}
-:::
-::: {reuse="session4b"}
-:::
-::: {reuse="session4c"}
-:::
-:::
-
-::: {.content-visible when-format="revealjs"}
-::: {layout-ncol="2" style="font-size: 60%;"}
-::: {reuse="session4a"}
-:::
-::: {reuse="session4b"}
-:::
-::: {reuse="session4c"}
-:::
-:::
 :::
