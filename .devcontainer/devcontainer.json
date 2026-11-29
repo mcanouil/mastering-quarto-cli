@@ -1,6 +1,6 @@
 {
   "name": "Quarto Workshop Environment",
-  "image": "ghcr.io/mcanouil/quarto-codespaces:release",
+  "image": "ghcr.io/mcanouil/quarto-codespaces:prerelease",
   "remoteUser": "vscode",
   "customizations": {
     "vscode": {
