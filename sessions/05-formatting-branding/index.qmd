@@ -549,7 +549,7 @@ This creates:
 
 ::: {.content-visible when-format="revealjs"}
 
-## Creating a Brand Extension
+---
 
 :::
 
@@ -568,7 +568,7 @@ cat(
 
 ::: {.content-visible when-format="revealjs"}
 
-## Creating a Brand Extension
+---
 
 :::
 
@@ -657,7 +657,7 @@ defaults:
 
 ::: {.content-visible when-format="revealjs"}
 
-## Creating a Brand Extension
+---
 
 :::
 
@@ -1170,7 +1170,7 @@ Quarto's Typst templates use two key files:
 
 ::: {.content-visible when-format="revealjs"}
 
-## Typst Template Structure
+---
 
 :::
 

@@ -636,7 +636,7 @@ quarto add yourorg/company-report@main
 
 ::: {.content-visible when-format="revealjs"}
 
-## Distribution Methods
+---
 
 :::
 

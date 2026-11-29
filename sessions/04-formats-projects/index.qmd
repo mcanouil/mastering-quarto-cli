@@ -172,7 +172,7 @@ Control what content appears in different output formats.
 
 ::: {.content-visible when-format="revealjs"}
 
-## Conditional Content by Format {.smaller}
+---
 
 :::
 
@@ -302,7 +302,7 @@ project:
 
 ::: {.content-visible when-format="revealjs"}
 
-## Pre and Post Render Scripts
+---
 
 :::
 
@@ -318,7 +318,7 @@ project:
 
 ::: {.content-visible when-format="revealjs"}
 
-## Pre and Post Render Scripts
+---
 
 :::
 
@@ -331,7 +331,7 @@ project:
 
 ::: {.content-visible when-format="revealjs"}
 
-## Pre and Post Render Scripts
+---
 
 :::
 
@@ -420,7 +420,7 @@ Adapt projects for different scenarios with configuration variants.
 
 ::: {.content-visible when-format="revealjs"}
 
-## Project Profiles
+---
 
 :::
 
@@ -432,7 +432,7 @@ Adapt projects for different scenarios with configuration variants.
 
 ::: {.content-visible when-format="revealjs"}
 
-## Project Profiles
+---
 
 :::
 
@@ -452,7 +452,7 @@ quarto render --profile production,advanced
 
 ::: {.content-visible when-format="revealjs"}
 
-## Project Profiles
+---
 
 :::
 
@@ -470,7 +470,7 @@ Hidden for basic profile
 
 ::: {.content-visible when-format="revealjs"}
 
-## Project Profiles
+---
 
 :::
 

@@ -411,7 +411,7 @@ They provide a simple, standardised way to **insert dynamic or complex content**
 
 ::: {.content-visible when-format="revealjs"}
 
-## Shortcodes {.smaller}
+---
 
 :::
 

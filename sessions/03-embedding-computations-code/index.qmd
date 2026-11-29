@@ -272,7 +272,7 @@ The "comment symbol" + "pipe" (`|`) syntax allows to pass options to code cells.
 
 ::: {.content-visible when-format="revealjs"}
 
-## Code Cells Options
+---
 
 :::
 
