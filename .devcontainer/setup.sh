@@ -3,8 +3,8 @@
 show_help() {
   echo "Usage: $0 [--what/-w all|r|python|julia] [--force/-f] [--help/-h]"
   echo "  --what/-w: Specify what to initialise (default: all)."
-  echo "    all: Initialise R (renv), Python (uv), and Julia (project)."
-  echo "    r: Initialise R (renv)."
+  echo "    all: Initialise R (rig), Python (uv), and Julia (project)."
+  echo "    r: Initialise R (rig)."
   echo "    python: Initialise Python (uv)."
   echo "    julia: Initialise Julia (project)."
   echo "  --force/-f: Force initialisation regardless of existing files."
@@ -12,14 +12,7 @@ show_help() {
 }
 
 initialise_r() {
-  if [ "$FORCE" = true ] || [ ! -f "renv.lock" ]; then
-    if grep -q 'source("renv/activate.R")' .Rprofile; then
-      sed -i '' '/source("renv\/activate.R")/d' .Rprofile
-    fi
-    Rscript -e 'renv::init(bare = FALSE)'
-    Rscript -e 'renv::install(c("rmarkdown", "prompt", "languageserver", "lintr", "styler", "cli"))'
-    Rscript -e 'renv::snapshot(type = "all")'
-  fi
+  rig proj sync --locked
 }
 
 initialise_python() {

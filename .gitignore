@@ -2,6 +2,12 @@
 **/*.quarto_ipynb
 _site/
 /.luarc.json
-.Rbuildignore
 _freeze/
 exercises/
+
+# rig rvenv start
+# Everything in .rvenv is machine-specific output of `rig proj sync`; it can
+# be deleted and rebuilt at any time. The committed rvenv shim package lives
+# in .rvenvlib instead.
+/.rvenv/
+# rig rvenv end

@@ -1,0 +1,18 @@
+[project]
+name = "mastering-quarto-cli"
+version = "1.0.0"
+type = "project"
+
+[dependencies]
+R = ">= 4.1"
+downlit = { version = "*", attach = true }
+knitr = { version = "*", attach = true }
+rmarkdown = { version = "*", attach = true }
+webshot2 = { version = "*", attach = true }
+xml2 = { version = "*", attach = true }
+
+[dependency-groups.dev]
+httpgd = "*"
+jsonlite = "*"
+languageserver = "*"
+lintr = "*"

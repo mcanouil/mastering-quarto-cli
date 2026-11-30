@@ -12,9 +12,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
 
-    container:
-      image: ghcr.io/mcanouil/quarto-codespaces:prerelease
-
     defaults:
       run:
         shell: bash
@@ -30,11 +27,28 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Restore dependencies
-        shell: bash
-        run: |
-          Rscript -e 'renv::restore()'
-          uv sync
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: pre-release
+
+      - name: Set up R
+        uses: r-lib/setup-rig@v1
+
+      - name: Install R dependencies
+        run: rig proj sync --locked
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10
+
+      - name: Install Python dependencies
+        run: uv sync
+
+      - name: Set up Julia
+        uses: julia-actions/setup-julia@v3
+
+      - name: Install Julia dependencies
+        run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
 
       - name: Render Quarto Project
         shell: bash
