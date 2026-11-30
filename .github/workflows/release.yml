@@ -39,7 +39,7 @@ jobs:
         run: rig proj sync --locked
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v10
+        uses: astral-sh/setup-uv@v10.4.0
 
       - name: Install Python dependencies
         run: uv sync
