@@ -66,6 +66,10 @@ website:
     pinned: true
     align: center
     collapse-level: 2
+    tools:
+      - href: "#gitlink-widget"
+        text: "GitHub"
+        icon: github
     contents:
       - text: Home
         href: index.qmd
@@ -87,6 +91,14 @@ website:
 
 brand: _brand.yml
 format: atelier-html
+
+extensions:
+  gitlink:
+    enabled: false
+    widget:
+      enabled: true
+      links:
+        discussions: true
 
 execute:
   freeze: auto
