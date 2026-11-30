@@ -7,8 +7,9 @@
 --- @description Writes one JSON block into the head of each HTML page. It
 --- holds the version from `extensions.atelier.version` and the translated
 --- labels: the `language` keys `atelier-<key>`, and the Quarto keys that the
---- scripts need. It also marks a hero whose image is wide, so the stylesheet
---- can put the image below the text.
+--- scripts need. It also marks the hero images by shape, so the stylesheet
+--- can put a wide image below the text and let a landscape image fill its
+--- column.
 
 local meta_mod = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/metadata.lua'):gsub('%.lua$', ''))
 local logo = require(quarto.utils.resolve_path('logo.lua'):gsub('%.lua$', ''))
@@ -185,7 +186,7 @@ local function publish_options(meta)
   end
   -- Every page ships the font files of all presets, because a project can also set the preset in its own Sass, which Lua cannot read. The browser downloads a face only when a stylesheet names it or a preload link asks for it.
   add_fonts(preload_stylesheets())
-  local options = { labels = resolve_labels(), version = read_version(meta) }
+  local options = { labels = resolve_labels(), version = read_version(meta), title = logo.site_title() }
   -- With a light and a dark logo, Quarto drops `logo-alt` and writes `alt=""`
   -- on both images. The options carry each logo with its `logo-alt` for
   -- `a11y-fixes.html`.
@@ -244,10 +245,15 @@ local function copy_line_spec(block)
   return block
 end
 
---- The width-to-height ratio from which a hero image counts as wide.
---- A social card is about 1.9.
+--- The width-to-height ratio from which a hero image counts as wide and goes
+--- below the text. A social card is about 1.9, a 16:9 screenshot about 1.78.
 --- @type number
-local WIDE_RATIO = 1.5
+local WIDE_RATIO = 1.7
+
+--- The width-to-height ratio from which a hero image beside the text counts
+--- as landscape and fills its column. A 16:10 screenshot is 1.6.
+--- @type number
+local LANDSCAPE_RATIO = 1.25
 
 --- Read a size attribute in pixels, such as `600` or `600px`.
 --- @param value string|nil
@@ -259,20 +265,36 @@ local function pixels(value)
   return tonumber((value:gsub('px$', '')))
 end
 
---- Tell whether an image has a wide shape from its `width` and `height`.
+--- Answer the width-to-height ratio of an image from its `width` and `height`.
 --- @param image table The image
---- @return boolean
-local function is_wide(image)
+--- @return number|nil The ratio, or nil when a size is missing or relative
+local function image_ratio(image)
   local width = pixels(image.attributes['width'])
   local height = pixels(image.attributes['height'])
-  return width ~= nil and height ~= nil and height > 0 and width / height >= WIDE_RATIO
+  if width == nil or height == nil or height <= 0 then
+    return nil
+  end
+  return width / height
 end
 
---- Mark a hero whose figure holds a wide image with `atelier-wide-figure`,
---- and the wide image with `atelier-wide-image`.
+--- Answer the shape of a hero image: `wide`, `landscape`, or nil for any
+--- other image.
+--- @param image table The image
+--- @return string|nil
+local function hero_shape(image)
+  local ratio = image_ratio(image)
+  if ratio == nil or ratio < LANDSCAPE_RATIO then
+    return nil
+  end
+  return ratio >= WIDE_RATIO and 'wide' or 'landscape'
+end
+
+--- Mark each wide or landscape image of a hero figure with
+--- `atelier-<shape>-image`, and a hero with a wide image with
+--- `atelier-wide-figure`.
 --- @param div table The div
---- @return table|nil The marked hero, or nil when nothing changes
-local function mark_wide_hero(div)
+--- @return table|nil The hero, or nil when the div is not a hero
+local function mark_hero_images(div)
   if not quarto.doc.is_format('html') or quarto.doc.is_format('revealjs') or not div.classes:includes('atelier-hero') then
     return nil
   end
@@ -281,22 +303,23 @@ local function mark_wide_hero(div)
     if block.t == 'Div' and block.classes:includes('atelier-hero-figure') then
       div.content[index] = block:walk({
         Image = function(image)
-          if is_wide(image) then
-            wide = true
-            image.classes:insert('atelier-wide-image')
-            return image
+          local shape = hero_shape(image)
+          if shape == nil then
+            return nil
           end
+          wide = wide or shape == 'wide'
+          image.classes:insert('atelier-' .. shape .. '-image')
+          return image
         end,
       })
     end
   end
-  if not wide then
-    return nil
+  if wide then
+    div.classes:insert('atelier-wide-figure')
   end
-  div.classes:insert('atelier-wide-figure')
   return div
 end
 
 return {
-  { Meta = publish_options, CodeBlock = copy_line_spec, Div = mark_wide_hero },
+  { Meta = publish_options, CodeBlock = copy_line_spec, Div = mark_hero_images },
 }

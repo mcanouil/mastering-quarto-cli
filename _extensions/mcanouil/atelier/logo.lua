@@ -112,29 +112,17 @@ local function from_source(value, alt)
   }
 end
 
---- Forward declaration: defined with the website helpers below.
---- @type fun(): table|nil
-local project_website
-
---- Tell whether the project is a book, where Quarto resolves paths as in a website.
---- @return boolean
-local function project_book()
-  return raw_cache and raw_cache.book ~= nil or false
-end
-
 --- Answer a brand logo path relative to the output file of the document.
---- Quarto gives a brand logo path relative to the project root, and resolves
---- it itself in a website or a book. In another project, the raw HTML of the logo goes
---- into pages in subfolders, so the path climbs from the folder of the
---- output file. A URL, an absolute path and a Typst document keep the path.
+--- Quarto gives a brand logo path relative to the project root, and does not
+--- rewrite the raw HTML of the logo, so in a page in a subfolder the path
+--- climbs from the folder of the output file. A URL, an absolute path and a
+--- Typst document keep the path.
 --- @param path string The path that the brand gives
 --- @return string
 local function relative_to_output(path)
   if
     path:match('^%a[%w+.-]*:')
     or pandoc.path.is_absolute(path)
-    or project_website() ~= nil
-    or project_book()
     or not quarto.doc.is_format('html:js')
   then
     return path
@@ -191,7 +179,7 @@ local website_cache
 --- in the document metadata, so it comes from the project metadata that
 --- Quarto writes for the render, merged with the profiles.
 --- @return table|nil
-project_website = function()
+local function project_website()
   if website_cache == nil then
     website_cache = raw_cache and raw_cache.website or false
   end
@@ -204,8 +192,17 @@ function M.in_website()
   return project_website() ~= nil
 end
 
---- Answer a path without its leading `./` or `/`, to compare two spellings of
---- one path.
+--- Answer the `title` of the website, or nil outside a website or when it is
+--- empty.
+--- @return string|nil
+function M.site_title()
+  local website = project_website()
+  return website and text(website.title) or nil
+end
+
+--- Answer a path without its leading `./`, `../` or `/`, to compare two
+--- spellings of one path, such as a path from the project root and a brand
+--- path from `relative_to_output`.
 --- @param path string
 --- @return string
 local function bare(path)

@@ -1,6 +1,6 @@
 title: Atelier
 author: Mickaël Canouil
-version: 0.16.0
+version: 0.16.1
 quarto-required: ">=1.12.1"
 contributes:
   project:
@@ -257,5 +257,5 @@ contributes:
         - bundled/codefrag.lua
         - path: atelier-revealjs.lua
           at: post-quarto
-source: mcanouil/quarto-atelier@0.16.0
+source: mcanouil/quarto-atelier@0.16.1
 source-type: github

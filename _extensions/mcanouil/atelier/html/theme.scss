@@ -470,7 +470,7 @@ main:has(> .atelier-landing) > #title-block-header {
     height: auto;
   }
 
-  img.atelier-wide-image {
+  img:is(.atelier-wide-image, .atelier-landscape-image) {
     max-width: 100%;
   }
 
