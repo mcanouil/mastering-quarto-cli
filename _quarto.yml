@@ -51,6 +51,9 @@ website:
   image: assets/images/social-card.png
   image-alt: "Quarto Workshop promotional card showing seven-session curriculum from Introduction and Setup through Publishing with dark teal background"
   navbar: false
+  search:
+    location: sidebar
+    type: textbox
   page-footer:
     left: |
       Powered by [{{< iconify simple-icons:quarto aria-hidden='true' >}} Quarto](https://quarto.org).
