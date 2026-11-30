@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   deploy:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
 
     defaults:
       run:
@@ -37,6 +37,16 @@ jobs:
 
       - name: Install R dependencies
         run: rig proj sync --locked
+
+      - name: Set up Chrome for chromote
+        run: |
+          cat > "${RUNNER_TEMP}/chrome" <<'EOF'
+          #!/usr/bin/env bash
+          unset LD_LIBRARY_PATH
+          exec "${QUARTO_CHROMIUM}" "$@"
+          EOF
+          chmod +x "${RUNNER_TEMP}/chrome"
+          echo "CHROMOTE_CHROME=${RUNNER_TEMP}/chrome" >> "${GITHUB_ENV}"
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v10.4.0
