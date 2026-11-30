@@ -277,7 +277,9 @@ cat(sprintf("\n\n[![](%s){width=100%% fig-align=center fig-alt='Screenshot of %s
 :::
 
 ::: {.content-visible when-format="revealjs"}
-## Downloading and installing Quarto
+
+---
+
 :::
 
 Additionally, you can download and install Quarto using:
@@ -504,7 +506,7 @@ res <- webshot2::webshot(
 )
 
 cat('\n\n::: {style="text-align:center;"}\n\n')
-cat(sprintf("\n\n![](%s){fig-align=center}", file))
+cat(sprintf("\n\n![](%s){fig-align=center fig-alt='Screenshot of the rendered default Quarto project'}", file))
 cat("\n\n:::\n\n")
 ```
 
@@ -513,7 +515,9 @@ cat("\n\n:::\n\n")
 :::
 
 ::: {.content-visible when-format="revealjs"}
-## {{< quarto >}} Quarto Projects: `default`
+
+---
+
 :::
 
 ::: {.fragment}
@@ -603,7 +607,7 @@ res <- webshot2::webshot(
 )
 
 cat('\n\n::: {style="text-align:center;"}\n\n')
-cat(sprintf("\n\n![](%s){fig-align=center}", file))
+cat(sprintf("\n\n![](%s){fig-align=center fig-alt='Screenshot of the rendered website Quarto project'}", file))
 cat("\n\n:::\n\n")
 ```
 
@@ -664,7 +668,7 @@ res <- webshot2::webshot(
 )
 
 cat('\n\n::: {style="text-align:center;"}\n\n')
-cat(sprintf("\n\n![](%s){fig-align=center}", file))
+cat(sprintf("\n\n![](%s){fig-align=center fig-alt='Screenshot of the rendered blog Quarto project'}", file))
 cat("\n\n:::\n\n")
 ```
 
@@ -725,7 +729,7 @@ res <- webshot2::webshot(
 )
 
 cat('\n\n::: {style="text-align:center;"}\n\n')
-cat(sprintf("\n\n![](%s){fig-align=center}", file))
+cat(sprintf("\n\n![](%s){fig-align=center fig-alt='Screenshot of the rendered book Quarto project'}", file))
 cat("\n\n:::\n\n")
 ```
 
@@ -786,7 +790,7 @@ res <- webshot2::webshot(
 )
 
 cat('\n\n::: {style="text-align:center;"}\n\n')
-cat(sprintf("\n\n![](%s){fig-align=center}", file))
+cat(sprintf("\n\n![](%s){fig-align=center fig-alt='Screenshot of the rendered manuscript Quarto project'}", file))
 cat("\n\n:::\n\n")
 ```
 

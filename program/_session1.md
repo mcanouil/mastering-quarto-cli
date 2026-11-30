@@ -1,7 +1,8 @@
 ## Session 1: Introduction & Setup
 
-::: {style="display: none;"}
-::: {#session1a}
+::: {atelier-revealjs:layout-ncol="2" atelier-revealjs:style="font-size: 60%;"}
+
+::: {.fragment}
 
 - **Welcome & Overview**
   - Workshop objectives and participant goals.
@@ -10,7 +11,8 @@
   - Brief look at the [Quarto Guide](https://quarto.org/docs/guide/).
 
 :::
-::: {#session1b}
+
+::: {.fragment}
 
 - **Installation & Environment Setup**
   - Installing Quarto (installer, Homebrew, Chocolatey).
@@ -18,7 +20,8 @@
   - Quarto as a command-line interface.
 
 :::
-::: {#session1c}
+
+::: {.fragment}
 
 - **Quarto Projects**
   - Project types: default, website, blog, book, manuscript.
@@ -26,24 +29,5 @@
   - Writing with various editors (VS Code, RStudio, Jupyter, etc.).
 
 :::
-:::
 
-::: {.content-visible unless-format="revealjs" unless-format="typst"}
-::: {reuse="session1a"}
-:::
-::: {reuse="session1b"}
-:::
-::: {reuse="session1c"}
-:::
-:::
-
-::: {.content-visible when-format="revealjs"}
-::: {layout-ncol="2" style="font-size: 60%;"}
-::: {reuse="session1a" .fragment}
-:::
-::: {reuse="session1b" .fragment}
-:::
-::: {reuse="session1c" .fragment}
-:::
-:::
 :::

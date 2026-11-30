@@ -1,7 +1,8 @@
 ## Session 3: Embedding Computations & Code
 
-::: {style="display: none;"}
-::: {#session3a}
+::: {atelier-revealjs:layout-ncol="2" atelier-revealjs:style="font-size: 60%;"}
+
+::: {}
 
 - **Computing Environments**
   - Setup R, Python, and Julia for Quarto.
@@ -9,7 +10,8 @@
   - Understanding multi-language workflows.
 
 :::
-::: {#session3b}
+
+::: {}
 
 - **Execution Options**
   - Code cell options using comment + pipe syntax.
@@ -17,7 +19,8 @@
   - Global execution settings in YAML.
 
 :::
-::: {#session3c}
+
+::: {}
 
 - **Cache and Freeze**
   - Cache for development speed vs freeze for collaboration.
@@ -25,7 +28,8 @@
   - CLI commands for cache and freeze management.
 
 :::
-::: {#session3d}
+
+::: {}
 
 - **Parameters**
   - Creating dynamic document variations.
@@ -33,28 +37,5 @@
   - Command-line parameter passing and YAML files.
 
 :::
-:::
 
-::: {.content-visible unless-format="revealjs" unless-format="typst"}
-::: {reuse="session3a"}
-:::
-::: {reuse="session3b"}
-:::
-::: {reuse="session3c"}
-:::
-::: {reuse="session3d"}
-:::
-:::
-
-::: {.content-visible when-format="revealjs"}
-::: {layout-ncol="2" style="font-size: 60%;"}
-::: {reuse="session3a"}
-:::
-::: {reuse="session3b"}
-:::
-::: {reuse="session3c"}
-:::
-::: {reuse="session3d"}
-:::
-:::
 :::

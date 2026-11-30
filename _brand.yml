@@ -9,10 +9,10 @@ meta:
 logo:
   images:
     light:
-      path: _extensions/mcanouil/mcanouil/logos/logo-dark-path.svg
+      path: assets/images/logos/logo-dark-path.svg
       alt: "Mickaël CANOUIL logo"
     dark:
-      path: _extensions/mcanouil/mcanouil/logos/logo-light-path.svg
+      path: assets/images/logos/logo-light-path.svg
       alt: "Mickaël CANOUIL logo"
   small:
     light: light
@@ -23,42 +23,7 @@ logo:
   large:
     light: light
     dark: dark
-color:
-  background:
-    dark: "#161b22"
-    light: "#f8fafc"
-    # light: "#fafcfd"
-  foreground:
-    dark: "#74aadb"
-    light: "#4f789e"
-    # light: "#3b5a77"
-  dark:
-    dark: "#161b22"
-    light: "#4f789e"
-    # light: "#3b5a77"
-  light:
-    dark: "#74aadb"
-    light: "#f8fafc"
-    # light: "#fafcfd"
-typography:
-  fonts:
-    - family: Alegreya Sans
-      # source: bunny
-      source: google
-    - family: Fira Code
-      # source: bunny
-      source: google
-  base: Alegreya Sans
-  headings: Alegreya Sans
-  monospace: Fira Code
-  link:
-    color: foreground
 defaults:
   bootstrap:
     defaults:
-      theme: mcanouil
-      tooltip-color: $background
-      tooltip-bg: $foreground
-      btn-close-color: $foreground
-    rules: |
-      // CSS Rules
+      atelier-preset: quarto

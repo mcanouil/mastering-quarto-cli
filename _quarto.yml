@@ -1,5 +1,5 @@
 project:
-  type: mcanouil
+  type: atelier
   output-dir: _site
   post-render:
     - assets/scripts/slides-to-pdf.sh
@@ -15,8 +15,26 @@ project:
     - "sessions/06-publishing/index.qmd"
     - "sessions/07-closing-next-steps/index.qmd"
 
+author:
+  - name:
+      given: Mickaël
+      family: CANOUIL
+    degrees: Ph.D.
+    email: pro@mickael.canouil.dev
+    orcid: 0000-0002-3396-4549
+    url: https://mickael.canouil.fr
+    attributes:
+      corresponding: true
+    affiliations:
+      - name: Independent Contractor
+        city: Lille
+        country: France
+
+date: today
 date-modified: today
-mc-hide-navbar-title: false
+
+mermaid:
+  theme: dark
 
 copyright: "© 2026 Mickaël CANOUIL"
 license: CC BY-NC-SA
@@ -33,17 +51,16 @@ website:
   image: assets/images/social-card.png
   image-alt: "Quarto Workshop promotional card showing seven-session curriculum from Introduction and Setup through Publishing with dark teal background"
   navbar: false
+  search:
+    location: sidebar
+    type: textbox
   page-footer:
-    background: dark
-    foreground: light
     left: |
       Powered by [{{< iconify simple-icons:quarto aria-hidden='true' >}} Quarto](https://quarto.org).
     center: |
       &copy; []{#current-year} [Mickaël CANOUIL](https://mickael.canouil.fr). [{{< iconify octicon:heart-fill-16 aria-hidden='true' >}} Sponsor](https://github.com/sponsors/mcanouil?o=esb).
   sidebar:
     logo: dark
-    background: dark
-    foreground: light
     style: docked
     search: true
     pinned: true
@@ -69,7 +86,7 @@ website:
           - href: sessions/07-closing-next-steps/index.qmd
 
 brand: _brand.yml
-format: mcanouil-html
+format: atelier-html
 
 execute:
   freeze: auto
@@ -78,13 +95,3 @@ execute:
 filters:
   - at: post-ast
     path: include-code-files
-  - at: pre-quarto
-    path: highlight-text
-  - at: post-quarto
-    path: div-reuse
-  - at: post-quarto
-    path: remember
-
-extensions:
-  mcanouil:
-    grid-background: true

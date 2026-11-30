@@ -1,7 +1,8 @@
 ## Session 2: Authoring Essentials
 
-::: {style="display: none;"}
-::: {#session2a}
+::: {atelier-revealjs:layout-ncol="2" atelier-revealjs:style="font-size: 60%;"}
+
+::: {}
 
 - **Markdown Fundamentals**
   - Creating structured documents: headings, lists, links, and text formatting.
@@ -9,7 +10,8 @@
   - Working with code blocks, tables, and mathematical expressions.
 
 :::
-::: {#session2b}
+
+::: {}
 
 - **Quarto Markdown**
   - Callout blocks, shortcodes, and Mermaid diagrams.
@@ -17,7 +19,8 @@
   - Code annotations and advanced formatting features.
 
 :::
-::: {#session2c}
+
+::: {}
 
 - **YAML Configuration**
   - Document headers and multi-format output.
@@ -25,24 +28,5 @@
   - Extensions and customisation options.
 
 :::
-:::
 
-::: {.content-visible unless-format="revealjs" unless-format="typst"}
-::: {reuse="session2a"}
-:::
-::: {reuse="session2b"}
-:::
-::: {reuse="session2c"}
-:::
-:::
-
-::: {.content-visible when-format="revealjs"}
-::: {layout-ncol="2" style="font-size: 60%;"}
-::: {reuse="session2a"}
-:::
-::: {reuse="session2b"}
-:::
-::: {reuse="session2c"}
-:::
-:::
 :::
