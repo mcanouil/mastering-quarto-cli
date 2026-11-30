@@ -185,8 +185,12 @@
 
 // The widget menu shadow is fixed in widget.css, with no property to set, so it
 // is repainted from the shadow token here.
-body .gitlink-widget:not(.gitlink-widget-sidebar) .gitlink-widget-dropdown {
+body .gitlink-widget:not(.gitlink-widget-sidebar, .gitlink-widget-tools *) .gitlink-widget-dropdown {
   box-shadow: 0 12px 30px -16px var(--atelier-shadow);
+}
+
+body .gitlink-widget-tools .gitlink-widget-dropdown {
+  box-shadow: none;
 }
 
 // The widget and the search button are added after the first paint, so each one
@@ -255,7 +259,8 @@ body.docked .sidebar-navigation {
     border-radius: $border-radius-sm;
     color: var(--atelier-sidebar-muted);
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       background: var(--atelier-sidebar-surface);
       color: var(--atelier-sidebar-fg);
     }
@@ -430,27 +435,7 @@ body.floating .sidebar.sidebar-navigation {
     margin-block: var(--atelier-side-card-gap);
   }
 
-  .sidebar-item-container {
-    color: var(--atelier-sidebar-fg);
-  }
-
-  .sidebar-item-container:hover,
-  .sidebar-item-container:focus-within,
-  .sidebar-item-container .active,
-  .sidebar-item-container [aria-current="page"],
-  .sidebar-item-container .sidebar-link > code {
-    color: var(--atelier-sidebar-accent);
-  }
-
-  .sidebar-item-container.disabled,
-  .sidebar-item > .menu-text,
-  .sidebar-item-toggle {
-    color: var(--atelier-sidebar-muted);
-  }
-
-  .sidebar-item-toggle:hover {
-    color: var(--atelier-sidebar-accent);
-  }
+  @include atelier-sidebar-items;
 
   .sidebar-divider {
     border-top-color: var(--atelier-sidebar-border);
@@ -722,7 +707,8 @@ body.floating .sidebar.sidebar-navigation {
     line-height: 1;
     cursor: pointer;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       background: var(--atelier-announcement-hover);
     }
   }
@@ -1014,6 +1000,20 @@ footer.footer .nav-footer {
   }
 }
 
+// The page focus ring is held against the page. The footer, the floating
+// sidebar card and the title banner are painted with the chrome colour, so
+// their ring takes the accent of that surface, as the navbar does.
+footer.footer,
+.quarto-title-banner {
+  :is(a, button):focus-visible {
+    outline-color: var(--atelier-navbar-accent);
+  }
+}
+
+body.floating .sidebar.sidebar-navigation :is(a, button):focus-visible {
+  outline-color: var(--atelier-sidebar-accent);
+}
+
 .sidebar .sidebar-footer {
   color: var(--atelier-sidebar-muted);
 }
@@ -1039,7 +1039,7 @@ footer.footer .nav-footer {
 // `!important`, so this one needs it too, with the same specificity.
 .sidebar nav[role="doc-toc"] :is(.quarto-alternate-formats, .quarto-alternate-notebooks, .quarto-code-links) ul > li > a:hover,
 .sidebar nav[role="doc-toc"] :is(.quarto-alternate-formats, .quarto-alternate-notebooks, .quarto-code-links) ul > li > a:focus-visible {
-  color: var(--atelier-accent-ink) !important;
+  color: var(--atelier-toc-accent) !important;
 }
 
 // Quarto bakes the glyph of the reader toggle into a data URI with the colour

@@ -161,10 +161,17 @@ local function objective_labels(list)
   local blocks = pandoc.Blocks({})
   for _, item in ipairs(list.content) do
     local inlines, rest = core.objective_text(item)
+    local name = ''
+    local id_text = inlines
+    if #inlines == 0 then
+      name = pandoc.utils.stringify(pandoc.Blocks(item))
+      id_text = pandoc.Inlines({ pandoc.Str(name) })
+    end
+    local aria = name ~= '' and (' aria-label="' .. name:gsub('&', '&amp;'):gsub('"', '&quot;'):gsub('<', '&lt;') .. '"') or ''
     local label = pandoc.Inlines({
       pandoc.RawInline(
         'html',
-        '<label><input type="checkbox" data-atelier-objective="' .. objective_id(inlines) .. '">' ..
+        '<label><input type="checkbox"' .. aria .. ' data-atelier-objective="' .. objective_id(id_text) .. '">' ..
         '<span class="atelier-check" aria-hidden="true"></span> '
       ),
     })

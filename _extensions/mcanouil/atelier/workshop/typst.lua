@@ -69,13 +69,14 @@ local function read_placement(options)
 end
 
 --- Add the answer state to the page model: where the answers go, the
---- answers to write at the end, and their count. Set the workshop labels and
---- the duration of a workshop handout.
+--- answers to write at the end, their count, and the ids that `hide` leaves
+--- out. Set the workshop labels and the duration of a workshop
+--- handout.
 --- @param meta table The document metadata
 --- @param model table The page model of `core.page`
 --- @return table|nil The changed metadata of a workshop page, or nil
 function M.publish(meta, model)
-  model.answers = { placement = read_placement(model.options), collected = {}, count = 0 }
+  model.answers = { placement = read_placement(model.options), collected = {}, count = 0, hidden = {} }
   if model.mode ~= core.MODE_WORKSHOP then
     return nil
   end
@@ -86,6 +87,26 @@ function M.publish(meta, model)
   return meta
 end
 
+--- Class that marks a level-1 heading inside a workshop block or the
+--- closing, for the chapter pass of `atelier-typst.lua`, which runs after
+--- this writer has put the content in the list of its parent.
+--- @type string
+local NESTED_CLASS = 'atelier-nested'
+
+--- Mark the level-1 headings of blocks that go into a Typst content block.
+--- @param blocks pandoc.Blocks
+--- @return pandoc.Blocks
+local function mark_nested(blocks)
+  return pandoc.Blocks(blocks):walk({
+    Header = function(header)
+      if header.level == 1 then
+        header.classes:insert(NESTED_CLASS)
+        return header
+      end
+    end,
+  })
+end
+
 --- Wrap blocks in a call of a Typst function that takes content.
 --- @param call string The call without its content, such as `#atelier-terminal`
 --- @param blocks pandoc.Blocks The content
@@ -93,9 +114,16 @@ end
 --- @return pandoc.Blocks
 local function wrap(call, blocks, label)
   local result = pandoc.Blocks({ pandoc.RawBlock('typst', call .. '[') })
-  result:extend(blocks)
+  result:extend(mark_nested(blocks))
   result:insert(pandoc.RawBlock('typst', ']' .. (label and (' ' .. label) or '')))
   return result
+end
+
+--- The Typst label of a div with an identifier, so a link to the div works.
+--- @param div pandoc.Div
+--- @return string|nil
+local function div_label(div)
+  return div.identifier ~= '' and ('<' .. div.identifier .. '>') or nil
 end
 
 --- The call of a workshop block, without its content.
@@ -110,6 +138,20 @@ local function block_call(kind, title, time)
     typst_string(title),
     time and typst_string(time) or 'none'
   )
+end
+
+--- Record the identifier of an answer that `hide` leaves out, and each
+--- identifier inside it, as the targets that are not in the PDF.
+--- @param answer table The answer of `core.answer`
+--- @param hidden table<string, boolean> The ids of the hidden answers
+local function hide_identifiers(answer, hidden)
+  local function record(element)
+    if element.identifier ~= nil and element.identifier ~= '' then
+      hidden[element.identifier] = true
+    end
+  end
+  record(answer)
+  answer.div:walk({ Block = record, Inline = record })
 end
 
 --- Place an answer after `extensions.atelier.answers`: in place, at the end
@@ -128,6 +170,7 @@ local function answer_blocks(answer, model)
   end
   local target = '<' .. (answer.identifier ~= '' and answer.identifier or ('atelier-answer-' .. number)) .. '>'
   if page.placement == 'hide' then
+    hide_identifiers(answer, page.hidden)
     return pandoc.Blocks({})
   elseif page.placement == 'inline' then
     return wrap(block_call('answer', title, nil), answer.blocks, target)
@@ -156,12 +199,12 @@ function M.div(div, model)
         body:insert(content)
       end
     end
-    return wrap(block_call('objectives', block.title, block.time), body)
+    return wrap(block_call('objectives', block.title, block.time), body, div_label(div))
   end
   local kind = core.block_kind(div)
   if kind ~= nil then
     local block = core.block(div, kind, model)
-    return wrap(block_call(kind, block.title, block.time), block.blocks)
+    return wrap(block_call(kind, block.title, block.time), block.blocks, div_label(div))
   end
   return nil
 end
@@ -226,7 +269,7 @@ local function closing_update(closing)
   else
     head:insert(raw('['))
     blocks:insert(pandoc.Plain(head))
-    blocks:extend(closing.content)
+    blocks:extend(mark_nested(closing.content))
   end
   local tail = pandoc.Inlines({ raw((closing.content ~= nil and ']' or '') .. ', links: (') })
   for _, link in ipairs(closing.links) do
@@ -264,6 +307,31 @@ local function citation_update(entry)
   return pandoc.Plain(inlines)
 end
 
+--- Turn each link to a target that `hide` leaves out into its text, because
+--- its target is not in the PDF, and warn once for each link.
+--- @param doc pandoc.Pandoc The document
+--- @param hidden table<string, boolean> The ids that `hide` leaves out
+--- @return pandoc.Pandoc
+local function unlink_hidden(doc, hidden)
+  if next(hidden) == nil then
+    return doc
+  end
+  return doc:walk({
+    Link = function(link)
+      local identifier = link.target:match('^#(.+)$')
+      if identifier == nil or not hidden[identifier] then
+        return nil
+      end
+      log.log_warning(
+        EXTENSION_NAME,
+        "The link to '#" .. identifier .. "' in " .. (quarto.doc.input_file or '') ..
+        ' is text only, because its answer is left out with extensions.atelier.answers: hide.'
+      )
+      return link.content
+    end,
+  })
+end
+
 --- Finish the handout after its blocks: write the answers collected for the
 --- end, an "Answers" heading, then one heading and the content of each
 --- answer, then the closing section, the funding and the CRediT table, in the
@@ -271,15 +339,16 @@ end
 --- the template, and a closing page, if the report has one, comes last.
 --- @param doc pandoc.Pandoc The document
 --- @param model table The page model
---- @return pandoc.Pandoc|nil
+--- @return pandoc.Pandoc
 function M.finish(doc, model)
   local page = model.answers
+  doc = unlink_hidden(doc, page.hidden)
   local credit = core.credit(doc.meta, model)
   local closing = core.closing(doc.meta, model)
   local funding = core.funding(doc.meta)
   local cite = citation.text(doc.meta)
   if page.count == 0 and credit == nil and closing == nil and funding == nil and cite == nil then
-    return nil
+    return doc
   end
   if #page.collected > 0 then
     doc.blocks:insert(pandoc.RawBlock('typst', '#atelier-ws-answers-heading()'))

@@ -272,14 +272,6 @@ local function contrast(c, bg, goal)
   return contrast_all(c, { bg }, goal)
 end
 
---- `atelier-contrast-all()`, for a caller that paints text on its own
---- backgrounds, such as the highlighting of a Typst code block.
---- @param c Colour The text colour
---- @param bgs Colour[] The backgrounds, which share one tone
---- @param goal number The contrast ratio to reach on each background
---- @return Colour
-M.contrast_all = contrast_all
-
 --- The colour as `#rrggbb`, painted on a background when it is translucent.
 --- @param c Colour
 --- @param bg Colour The background under a translucent colour
@@ -609,7 +601,9 @@ function M.resolve(inputs)
   t['accent-soft'] = mix_rendered(page_accent, page_bg, 0.13)
   t['accent-ink'] = contrast(M.mix(page_accent, page_fg, 0.72), t['accent-soft'], 4.5)
   t['accent-mark'] = contrast(page_accent, page_bg, 3)
-  t['accent-text'] = contrast(page_accent, page_bg, 4.5)
+  local landing_surface = M.mix(page_bg, page_fg, 0.95)
+  local text_surfaces = { page_bg, t['surface'], landing_surface }
+  t['accent-text'] = contrast_all(page_accent, text_surfaces, 4.5)
   t['accent-fill'] = t['accent-mark']
   t['on-accent'] = on(t['accent-fill'], page_bg, page_fg, 4.5)
   t['code-ink'] = v.colour('atelier-code-ink') or contrast(t['accent-text'], t['surface-strong'], 4.5)
@@ -618,13 +612,12 @@ function M.resolve(inputs)
   t['shadow'] = with_alpha(BLACK, 0.45)
   t['overlay'] = with_alpha(BLACK, 0.6)
   t['link'] = v.colour('link-color') or t['accent-text']
-  t['link-hover'] = contrast(M.mix(page_fg, t['link'], 0.2), page_bg, 4.5)
+  t['link-hover'] = contrast_all(M.mix(page_fg, t['link'], 0.2), text_surfaces, 4.5)
   if preset == 'terminal' and decoration_on(v.get('atelier-terminal-decoration')) then
     t['code-border'] = t['control-border']
   else
     t['code-border'] = t['border']
   end
-  local landing_surface = M.mix(page_bg, page_fg, 0.95)
   t['code-accent-mark'] = contrast_all(page_accent, { landing_surface, t['accent-soft'] }, 3)
   local muted_source = v.colour('secondary') or M.mix(page_fg, page_bg, 0.65)
   t['muted'] = v.colour('atelier-text-muted') or atelier_theme_contrast(muted_source, t['surface-strong'])
@@ -658,18 +651,6 @@ local function brand_mode(scheme)
   end
   local brand = _G.param('brand')
   return brand and (brand[scheme] or brand.light)
-end
-
---- The brand of one scheme for its colours. Quarto adds a brand colour
---- layer to a bundle only when the brand has that mode.
---- @param scheme string The colour scheme, `light` or `dark`
---- @return table|nil
-local function brand_colour_mode(scheme)
-  if type(_G.param) ~= 'function' then
-    return nil
-  end
-  local brand = _G.param('brand')
-  return brand and brand[scheme]
 end
 
 --- Read the Bootstrap defaults that the brand sets for one colour scheme.
@@ -718,7 +699,7 @@ local function brand_variables(scheme)
   for name, value in pairs(M.brand_defaults(scheme)) do
     values[name] = plain(value)
   end
-  local mode = brand_colour_mode(scheme)
+  local mode = brand_mode(scheme)
   local processed = mode and mode.processedData
   local colours = processed and processed.color or {}
   local data_colour = mode and mode.data and mode.data.color or {}

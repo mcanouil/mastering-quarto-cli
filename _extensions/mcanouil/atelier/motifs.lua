@@ -124,12 +124,14 @@ function M.shapes(name)
   return GEOMETRY[name]()
 end
 
---- Answer the SVG of a motif, with every shape in black at its opacity, as
---- a mask needs.
+--- Answer the SVG of a motif, with every shape at its opacity: in black, as
+--- a mask needs, or in `paint`.
 --- @param name string A motif name of `M.name`
+--- @param paint? string A CSS colour, or nil for black
 --- @return string
-local function svg(name)
-  local parts = { '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="xMaxYMin slice" data-motif="' .. name .. '">' }
+local function svg(name, paint)
+  local fill = paint and (' fill="' .. paint .. '"') or ''
+  local parts = { '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="xMaxYMin slice" data-motif="' .. name .. '"' .. fill .. '>' }
   for _, shape in ipairs(M.shapes(name)) do
     local opacity = ' fill-opacity="' .. number(shape.opacity) .. '"/>'
     if shape.kind == 'rect' then
@@ -147,16 +149,32 @@ local function svg(name)
   return table.concat(parts)
 end
 
+--- Answer an SVG as a `url("data:image/svg+xml,...")` value.
+--- @param markup string
+--- @return string
+local function data_url(markup)
+  local encoded = markup:gsub('[^%w%-%._~/:=,]', function(char)
+    return string.format('%%%02X', string.byte(char))
+  end)
+  return 'url("data:image/svg+xml,' .. encoded .. '")'
+end
+
 --- Answer the CSS value that draws a motif as a mask. In a box that is lower
 --- than it is wide, the motif keeps its width and its top right corner, and
 --- loses its bottom: the deck float ends at the bottom of the slide content.
 --- @param name string A motif name of `M.name`
 --- @return string Such as `url("data:image/svg+xml,...")`
 function M.mask(name)
-  local encoded = svg(name):gsub('[^%w%-%._~/:=,]', function(char)
-    return string.format('%%%02X', string.byte(char))
-  end)
-  return 'url("data:image/svg+xml,' .. encoded .. '")'
+  return data_url(svg(name))
+end
+
+--- Answer the CSS value that draws a motif as an image, with every shape in
+--- `paint` at its own opacity. The print export draws it in place of the mask.
+--- @param name string A motif name of `M.name`
+--- @param paint string A CSS colour
+--- @return string Such as `url("data:image/svg+xml,...")`
+function M.image(name, paint)
+  return data_url(svg(name, paint))
 end
 
 --- Answer the shapes of a motif as a Typst array of dictionaries, which

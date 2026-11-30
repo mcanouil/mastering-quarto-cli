@@ -1,6 +1,6 @@
 title: Atelier
 author: Mickaël Canouil
-version: 0.15.3
+version: 0.16.0
 quarto-required: ">=1.12.1"
 contributes:
   project:
@@ -67,6 +67,13 @@ contributes:
       # in `filters` too, or the render warns.
       shortcodes:
         - iconify
+      # prism and offset-headings both run in the pre-AST stage, where list
+      # order decides which runs first. prism stays before offset-headings, so a
+      # format-scoped attribute such as `atelier-html:offset-headings-by` is
+      # promoted before offset-headings reads it. The Typst tabset filter also
+      # stays before offset-headings, so it reads the heading levels of the
+      # source, as Quarto does when it decides whether to move the Typst
+      # headings up one level.
       filters:
         - atelier-chrome.lua
         - atelier-workshop.lua
@@ -74,6 +81,8 @@ contributes:
         - bundled/iconify.lua
         - path: bundled/code-window.lua
           at: pre-quarto
+        - path: bundled/code-window-post-render.lua
+          at: post-render
         - path: bundled/gitlink.lua
           at: post-quarto
         - bundled/toc-depth.lua
@@ -166,13 +175,7 @@ contributes:
       # `extensions:`, with these exceptions. gitlink shows its repository
       # widget, and the common options keep it from rewriting prose. remember offers no resume on the home page and the 404 page; Quarto
       # joins this list with a site's own `page-exclude` list, so a site can add
-      # pages but cannot remove these two. prism and offset-headings both run in
-      # the pre-AST stage, where list order decides which runs first. prism
-      # stays before offset-headings, so a format-scoped attribute such as
-      # `atelier-html:offset-headings-by` is promoted before offset-headings
-      # reads it. The Typst tabset filter also stays before offset-headings, so
-      # it reads the heading levels of the source, as Quarto does when it
-      # decides whether to move the Typst headings up one level.
+      # pages but cannot remove these two.
       extensions:
         gitlink:
           widget:
@@ -254,3 +257,5 @@ contributes:
         - bundled/codefrag.lua
         - path: atelier-revealjs.lua
           at: post-quarto
+source: mcanouil/quarto-atelier@0.16.0
+source-type: github

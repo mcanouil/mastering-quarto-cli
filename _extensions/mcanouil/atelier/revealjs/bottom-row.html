@@ -38,8 +38,40 @@
 			}
 		};
 
+		// A PDF export puts each slide on its own page, but Quarto draws one
+		// fixed footer for the whole deck, and Reveal.js draws the slide number
+		// of each page outside it. This gives each page a copy of the footer of
+		// its slide, or else of the deck, and puts the number of the page in
+		// the place that the end slot keeps for it. A slide with
+		// `data-footer="false"` gets no footer.
+		const paginate = () => {
+			const deckFooter = document.querySelector(".reveal > .footer-default");
+			document.querySelectorAll(".reveal .slides .pdf-page").forEach((page) => {
+				const slide = page.querySelector(":scope > section");
+				if (!slide || page.querySelector(":scope > .footer") || slide.dataset.footer === "false") return;
+				const source = slide.querySelector(".footer") || deckFooter;
+				if (!source) return;
+				const footer = source.cloneNode(true);
+				const number = page.querySelector(":scope > .slide-number-pdf");
+				const place = footer.querySelector(".atelier-slot-number");
+				if (number && place) {
+					place.hidden = false;
+					place.removeAttribute("aria-hidden");
+					place.appendChild(number);
+				}
+				page.appendChild(footer);
+			});
+		};
+
 		const start = () => {
 			if (!window.Reveal) return;
+			// Reveal.js can turn on the print view after this script starts, so
+			// the footers follow its `pdf-ready` event.
+			Reveal.on("pdf-ready", paginate);
+			if (Reveal.isPrintView()) {
+				paginate();
+				return;
+			}
 			const run = () => {
 				measure();
 				Reveal.on("slidechanged", measure);

@@ -304,6 +304,24 @@ end
 
 local terminal_count = 0
 
+--- Escape an identifier for a CSS `#id` selector, as `CSS.escape` does for
+--- ASCII: a leading digit becomes a code point escape, and each ASCII
+--- character other than a letter, a digit, `-` or `_` gets a backslash, so
+--- `a.b`, `1x` and `a:b` select their element.
+--- @param value string
+--- @return string
+local function css_identifier(value)
+  local escaped = value:gsub('[%z\1-\127]', function(char)
+    if char:match('[%w_-]') then
+      return char
+    end
+    return '\\' .. char
+  end)
+  return (escaped:gsub('^(%-?)(%d)', function(dash, digit)
+    return dash .. '\\3' .. digit .. ' '
+  end))
+end
+
 --- The scoped style of one terminal block: the prompt before each prompt
 --- line, and the muted colour on each output line. Lua writes it, so the deck
 --- needs no script. The empty alternative text and `user-select` keep the
@@ -322,8 +340,9 @@ local function terminal_style(id, terminal)
   local prompts = {}
   local output = {}
   local count = select(2, terminal.text:gsub('\n', '')) + 1
+  local line_id = '#' .. css_identifier(id) .. '-'
   for number = 1, count do
-    local selector = '#' .. id .. '-' .. number
+    local selector = line_id .. number
     if command[tostring(number)] == 'prompt' then
       prompts[#prompts + 1] = selector .. '::before'
     elseif command[tostring(number)] == nil then

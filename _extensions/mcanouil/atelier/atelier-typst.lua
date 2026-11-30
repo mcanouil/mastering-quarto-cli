@@ -9,11 +9,13 @@
 --- the labels, the five report switches, the authors, the workshop motif
 --- of `motifs.lua` and the logo of `logo.lua`, into the
 --- `atelier-typst-data` metadata. The `typst/tokens.typ` partial writes that
---- value in front of the template, so every partial can read it.
+--- value in front of the template, so every partial can read it. The DOI and
+--- the keywords go into `atelier-doi` and `atelier-keywords` as Typst
+--- strings.
 --- The filter also marks each callout with its type and appearance, ends
---- the page of each level-1 heading, marks each `.part` heading, writes
---- inline code with the Atelier code colours, and gives each image its
---- `fig-alt` text as `alt`.
+--- the page of each top-level level-1 heading, marks each `.part` heading,
+--- writes inline code with no language with the Atelier code colours, and
+--- gives each image its `fig-alt` text as `alt`.
 
 local str = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/string.lua'):gsub('%.lua$', ''))
 local log = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/logging.lua'):gsub('%.lua$', ''))
@@ -161,15 +163,26 @@ local function highlighting_code(styles, bgs)
   return typst_dict(entries)
 end
 
---- The font families of the preset, as a Typst dictionary of arrays. A brand
---- font is set by the template from the brand data, so it wins.
+--- The font that follows the font of the preset in each role, for the
+--- characters that the font of the preset does not have. Typst embeds both
+--- fonts in its binary, so they are always available.
+--- @type table<string, string>
+local FALLBACK_FONTS = {
+  base = 'Libertinus Serif',
+  headings = 'Libertinus Serif',
+  monospace = 'DejaVu Sans Mono',
+}
+
+--- The font families of the preset, each followed by its fallback font, as a
+--- Typst dictionary of arrays. A brand font is set by the template from the
+--- brand data, so it wins.
 --- @param preset string
 --- @return string
 local function fonts_code(preset)
   local fonts = palette.PRESET_FONTS[preset] or {}
   local entries = {}
-  for _, role in ipairs({ 'base', 'headings', 'monospace' }) do
-    entries[role] = fonts[role] and typst_array({ typst_string(fonts[role]) }) or 'none'
+  for role, fallback in pairs(FALLBACK_FONTS) do
+    entries[role] = fonts[role] and typst_array({ typst_string(fonts[role]), typst_string(fallback) }) or 'none'
   end
   return typst_dict(entries)
 end
@@ -272,6 +285,52 @@ local function block_icons_code()
   return typst_dict(entries)
 end
 
+--- The text of a metadata value, with straight quotes where the source has
+--- them, as Typst shows them.
+--- @param value any A metadata value
+--- @return string
+local function meta_text(value)
+  if pandoc.utils.type(value) == 'Inlines' then
+    value = value:walk({
+      Quoted = function(quoted)
+        local mark = quoted.quotetype == 'SingleQuote' and "'" or '"'
+        local inlines = pandoc.Inlines({ pandoc.Str(mark) })
+        inlines:extend(quoted.content)
+        inlines:insert(pandoc.Str(mark))
+        return inlines
+      end,
+    })
+  end
+  return str.stringify(value)
+end
+
+-- Pandoc's template variables hold Typst markup escapes (`snake\_case`), which
+-- are kept as they are inside a string literal, so the DOI and the keywords
+-- reach the PDF metadata with their backslashes. This writes them as literals.
+-- Upstream: https://github.com/quarto-dev/quarto-cli/issues/15056
+-- Remove when: the minimum Quarto version includes the fix.
+
+--- Write the DOI and the keywords as Typst string literals, for
+--- `typst/typst-show.typ`.
+--- @param meta table
+local function publish_strings(meta)
+  if meta.doi ~= nil then
+    meta['atelier-doi'] = pandoc.RawInline('typst', typst_string(meta_text(meta.doi)))
+  end
+  local keywords = meta.keywords
+  if keywords == nil then
+    return
+  end
+  if pandoc.utils.type(keywords) ~= 'List' then
+    keywords = { keywords }
+  end
+  local items = {}
+  for _, keyword in ipairs(keywords) do
+    items[#items + 1] = typst_string(meta_text(keyword))
+  end
+  meta['atelier-keywords'] = pandoc.RawInline('typst', typst_array(items))
+end
+
 --- Write the document data into `atelier-typst-data`.
 --- @param meta table
 --- @return table
@@ -303,6 +362,7 @@ local function publish(meta)
     '#let atelier-block-icons = ' .. block_icons_code(),
   }
   meta['atelier-typst-data'] = pandoc.MetaBlocks({ pandoc.RawBlock('typst', table.concat(lines, '\n')) })
+  publish_strings(meta)
   return meta
 end
 
@@ -331,15 +391,12 @@ local function mark_callout(callout)
   return callout
 end
 
---- Follow each level-1 heading with the call that ends the page it starts,
+--- Follow a level-1 heading with the call that ends the page it starts,
 --- after the switches. A `.part` heading is a book part: it has no number,
 --- and the template gives it a part divider.
 --- @param header pandoc.Header
---- @return pandoc.Blocks|nil
+--- @return pandoc.Blocks
 local function mark_chapter(header)
-  if header.level ~= 1 then
-    return nil
-  end
   local blocks = pandoc.Blocks({})
   if header.classes:includes('part') then
     if not header.classes:includes('unnumbered') then
@@ -352,10 +409,64 @@ local function mark_chapter(header)
   return blocks
 end
 
---- Write inline code with the Atelier code colours.
+--- Mark a level-1 heading inside a block, such as a callout or a div with an
+--- id, with `bookmarked: true`, which `atelier-chapter` of `typst/toc.typ`
+--- reads: Typst allows no page break inside a container, so the heading gets
+--- no chapter page. An `unlisted` heading has no chapter page anyway.
+--- @param header pandoc.Header
+--- @return pandoc.Blocks|nil
+local function mark_nested_chapter(header)
+  if header.classes:includes('unlisted') then
+    return nil
+  end
+  return pandoc.Blocks({
+    pandoc.RawBlock('typst', '#[#set heading(bookmarked: true)'),
+    header,
+    pandoc.RawBlock('typst', ']'),
+  })
+end
+
+--- The filter that marks each level-1 heading inside a block as nested.
+--- @type table
+local NESTED_CHAPTERS = {
+  Header = function(header)
+    if header.level == 1 then
+      return mark_nested_chapter(header)
+    end
+  end,
+}
+
+--- Give the chapter features to the level-1 headings of the top-level block
+--- list only, and mark the level-1 headings inside a block as nested. Pandoc
+--- writes a div with an identifier or a class as a Typst container. The
+--- workshop writer has already put the content of each workshop block in the
+--- top-level list, and marks its level-1 headings with the `atelier-nested`
+--- class.
+--- @param doc pandoc.Pandoc
+--- @return pandoc.Pandoc
+local function mark_chapters(doc)
+  local blocks = pandoc.Blocks({})
+  for _, block in ipairs(doc.blocks) do
+    if block.t == 'Header' and block.level == 1 and block.classes:includes('atelier-nested') then
+      blocks:extend(mark_nested_chapter(block) or { block })
+    elseif block.t == 'Header' and block.level == 1 then
+      blocks:extend(mark_chapter(block))
+    else
+      blocks:insert(block:walk(NESTED_CHAPTERS))
+    end
+  end
+  doc.blocks = blocks
+  return doc
+end
+
+--- Write inline code with the Atelier code colours. Code with a language
+--- that Pandoc highlights keeps that highlighting, in the same box.
 --- @param code pandoc.Code
---- @return pandoc.RawInline
+--- @return pandoc.RawInline|pandoc.Inlines
 local function inline_code(code)
+  if core.has_highlighted_class(code) then
+    return pandoc.Inlines({ pandoc.RawInline('typst', '#atelier-inline-box['), code, pandoc.RawInline('typst', ']') })
+  end
   return pandoc.RawInline('typst', '#atelier-inline-code(' .. typst_string(code.text) .. ')')
 end
 
@@ -382,8 +493,8 @@ return {
   { Meta = publish },
   {
     Callout = mark_callout,
-    Header = mark_chapter,
     Code = inline_code,
     Image = keep_figure_alt,
   },
+  { Pandoc = mark_chapters },
 }

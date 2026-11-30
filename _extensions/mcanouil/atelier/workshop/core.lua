@@ -726,6 +726,9 @@ function M.closing(meta, model, shown)
   if value == nil or value == false then
     return nil
   end
+  if value ~= true and pandoc.utils.type(value) ~= 'table' then
+    closing_error('accepts true, false, or a table of options, but the value is `' .. pandoc.utils.stringify(value) .. '`.')
+  end
   local options = type(value) == 'table' and value or {}
   local closing = {
     title = options.title and to_inlines(options.title) or pandoc.Inlines(model.labels['closing-thanks']),
@@ -1308,7 +1311,7 @@ end
 --- @return { title: string, time: string|nil, blocks: pandoc.Blocks, list: integer|nil } The block: `list` is the position of the objectives list in `blocks`. A position, not the node: pandoc nodes compare by content, so two equal lists would both match.
 function M.objectives(div, model)
   local time = attribute_duration(div, 'objectives', model.labels)
-  if div.attributes.duration == nil and model.duration ~= nil then
+  if time == nil and model.duration ~= nil then
     time = M.format_duration(model.duration, model.labels)
   end
   local list = nil
@@ -1335,12 +1338,18 @@ end
 
 --- Split an objective item into its text and its further blocks.
 --- @param item pandoc.Blocks The list item
---- @return pandoc.Inlines text The text of the first paragraph, empty when the item starts with another block
+--- @return pandoc.Inlines text The text of the first block: its inlines for a paragraph, its code for a code block. Empty for any other first block, which stays in the item.
 --- @return integer rest The position of the first further block in the item
 function M.objective_text(item)
   local first = item[1]
-  if first ~= nil and (first.t == 'Plain' or first.t == 'Para') then
+  if first == nil then
+    return pandoc.Inlines({}), 1
+  end
+  if first.t == 'Plain' or first.t == 'Para' then
     return first.content, 2
+  end
+  if first.t == 'CodeBlock' then
+    return pandoc.Inlines({ pandoc.Code(first.text) }), 2
   end
   return pandoc.Inlines({}), 1
 end
@@ -1447,12 +1456,12 @@ end
 --- @type table<string, boolean>
 local highlights = {}
 
---- Check that a code block has a class that names a language Pandoc can
+--- Check that a code element has a class that names a language Pandoc can
 --- highlight.
---- @param block pandoc.CodeBlock The code block
+--- @param element pandoc.CodeBlock|pandoc.Code The code block or the inline code
 --- @return boolean
-local function has_highlighted_class(block)
-  for _, class in ipairs(block.classes) do
+function M.has_highlighted_class(element)
+  for _, class in ipairs(element.classes) do
     if highlights[class] == nil then
       local html = pandoc.write(pandoc.Pandoc({ pandoc.CodeBlock('x', { class = class }) }), 'html')
       highlights[class] = html:find('<code%s+class="sourceCode%s+[^"]') ~= nil
@@ -1479,7 +1488,7 @@ function M.terminal(block)
   if not block.classes:includes('terminal') then
     return nil
   end
-  if not has_highlighted_class(block) then
+  if not M.has_highlighted_class(block) then
     log.log_warning(
       EXTENSION_NAME,
       'The .terminal block in ' .. (quarto.doc.input_file or '') .. ' has no language class, so it is not highlighted and shows no prompt. ' ..
@@ -1492,7 +1501,8 @@ function M.terminal(block)
   local continuations = {}
   local continued = false
   local number = 0
-  for line in (block.text .. '\n'):gmatch('(.-)\n') do
+  for text_line in (block.text .. '\n'):gmatch('(.-)\n') do
+    local line = text_line
     number = number + 1
     local command = true
     if continued then

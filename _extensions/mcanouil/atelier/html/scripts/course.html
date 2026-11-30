@@ -5,6 +5,61 @@
 -->
 <script id="atelier-course" type="text/javascript">
 	(function () {
+		// A listed workshop page keeps its ticked objectives with the course
+		// progress. Any other page keeps them under its own key.
+		(function () {
+			var boxes = document.querySelectorAll(".atelier-objectives input[data-atelier-objective]");
+			if (!boxes.length) return;
+
+			var course = window.atelierCourse;
+			var shared = Boolean(course && course.mode === "workshop" && course.storageKey);
+			var key = shared && course.current !== -1 ? course.pages[course.current].href : location.pathname;
+			var ownKey = "atelier-objectives:" + location.pathname;
+			var warned = false;
+			function warn(error) {
+				if (warned) return;
+				warned = true;
+				console.warn("Atelier: the ticked objectives cannot be stored in this browser.", error);
+			}
+
+			var stored;
+			if (shared) {
+				stored = course.progress.objectives[key];
+			} else {
+				try {
+					stored = JSON.parse(localStorage.getItem(ownKey) || "null");
+				} catch (error) {
+					warn(error);
+				}
+			}
+			var ids = Array.prototype.map.call(boxes, function (box) {
+				return box.getAttribute("data-atelier-objective");
+			});
+			var ticked = (Array.isArray(stored) ? stored : []).filter(function (value) {
+				return ids.indexOf(value) !== -1;
+			});
+
+			boxes.forEach(function (box) {
+				var id = box.getAttribute("data-atelier-objective");
+				box.checked = ticked.indexOf(id) !== -1;
+				box.addEventListener("change", function () {
+					ticked = ticked.filter(function (value) { return value !== id; });
+					if (box.checked) ticked.push(id);
+					ticked.sort();
+					if (shared) {
+						course.progress.objectives[key] = ticked.slice();
+						course.save();
+						return;
+					}
+					try {
+						localStorage.setItem(ownKey, JSON.stringify(ticked));
+					} catch (error) {
+						warn(error);
+					}
+				});
+			});
+		})();
+
 		// In workshop mode, the components of this script show the course from
 		// window.atelierCourse.
 		var course = window.atelierCourse;
@@ -157,31 +212,6 @@
 			new MutationObserver(syncCurrent).observe(toc, { subtree: true, attributes: true, attributeFilter: ["class"] });
 
 			render();
-		})();
-
-		(function () {
-			var boxes = document.querySelectorAll(".atelier-objectives input[data-atelier-objective]");
-			if (!boxes.length) return;
-
-			var key = course.current !== -1 ? course.pages[course.current].href : location.pathname;
-			var stored = course.progress.objectives[key];
-			var ids = Array.prototype.map.call(boxes, function (box) {
-				return box.getAttribute("data-atelier-objective");
-			});
-			var ticked = (Array.isArray(stored) ? stored : []).filter(function (value) {
-				return ids.indexOf(value) !== -1;
-			});
-
-			boxes.forEach(function (box) {
-				var id = box.getAttribute("data-atelier-objective");
-				box.checked = ticked.indexOf(id) !== -1;
-				box.addEventListener("change", function () {
-					ticked = ticked.filter(function (value) { return value !== id; });
-					if (box.checked) ticked.push(id);
-					course.progress.objectives[key] = ticked.slice().sort();
-					course.save();
-				});
-			});
 		})();
 	})();
 </script>

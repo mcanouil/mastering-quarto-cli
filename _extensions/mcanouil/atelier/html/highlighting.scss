@@ -6,9 +6,10 @@
 // fills the tokens that arrow-light leaves without a colour (BuiltIn,
 // Extension, RegionMarker) and removes the light band that arrow-dark paints
 // under RegionMarker (1.54:1).
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14299
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15222
-// Remove when: arrow sets every token at AA. Keep the rules for the presets.
+// Keep the rules for the presets when the fixes land.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14299 (arrow-light tokens)
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15222 (arrow-dark RegionMarker)
+// Remove when: the minimum Quarto version includes both fixes.
 $_atelier-arrow-sentinels: (
   "light": (#5e5e5e, #4758ab),
   "dark": (#f8f8f2, #ffa07a),
@@ -38,9 +39,9 @@ $_atelier-arrow: map-get($_atelier-arrow-sentinels, "#{$atelier-scheme}");
 // Quarto picks the highlighting variant from the slot of the theme, not from
 // its tone, so a dark light bundle gets light tokens. The scope follows the
 // tone, so the rules give that bundle a map that reads on its background.
+// Keep the tone-based scope when the fix lands, because the body class needs it.
 // Upstream: https://github.com/quarto-dev/quarto-cli/issues/14640
-// Remove when: Quarto picks the highlighting variant from the tone. Keep the
-// tone-based scope, which the body class needs.
+// Remove when: the minimum Quarto version includes the fix.
 $_atelier-hl-scope: "body.quarto-light";
 @if tone($body-bg) == "dark" {
   $_atelier-hl-scope: "body.quarto-dark";

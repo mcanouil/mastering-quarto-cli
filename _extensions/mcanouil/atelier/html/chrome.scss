@@ -81,6 +81,11 @@ $_atelier-dark-accent: #7fa8c4;
   @return atelier-contrast(theme-contrast($color, $bg, "AA"), $bg, 4.5);
 }
 
+// The same, held on every background that the colour sits on.
+@function atelier-theme-contrast-all($color, $bgs) {
+  @return atelier-contrast-all(theme-contrast($color, nth($bgs, 1), "AA"), $bgs, 4.5);
+}
+
 @function atelier-on($fill, $bg, $fg, $ratio) {
   $start: $bg;
   @if quarto-contrast($fg, $fill) > quarto-contrast($bg, $fill) {
@@ -315,6 +320,8 @@ $atelier-terminal-highlight: #1e252c !default;
 
 $atelier-surface: atelier-mix($atelier-chrome-page-bg, $atelier-chrome-page-fg, 96%) !default;
 $atelier-surface-strong: atelier-mix($atelier-chrome-page-bg, $atelier-chrome-page-fg, 90%) !default;
+// The darkest surface that a link sits on without a heavier fill: a banner hero.
+$atelier-surface-banner: atelier-mix($atelier-chrome-page-bg, $atelier-chrome-page-fg, 95%) !default;
 
 // A hairline between two page surfaces.
 $atelier-border: atelier-mix($atelier-chrome-page-fg, $atelier-chrome-page-bg, 14%) !default;
@@ -335,7 +342,11 @@ $atelier-accent-ink: atelier-contrast(
 $atelier-accent-mark: atelier-contrast($atelier-chrome-page-accent, $atelier-chrome-page-bg, 3) !default;
 
 // The accent as text on the page needs 4.5:1, and as a filled control 3:1.
-$atelier-accent-text: atelier-contrast($atelier-chrome-page-accent, $atelier-chrome-page-bg, 4.5) !default;
+$atelier-accent-text: atelier-contrast-all(
+  $atelier-chrome-page-accent,
+  ($atelier-chrome-page-bg, $atelier-surface, $atelier-surface-banner),
+  4.5
+) !default;
 $atelier-accent-fill: $atelier-accent-mark !default;
 $atelier-on-accent: atelier-on($atelier-accent-fill, $atelier-chrome-page-bg, $atelier-chrome-page-fg, 4.5) !default;
 
@@ -370,9 +381,9 @@ $atelier-overlay-color: rgba(#000, 0.6) !default;
 // where Bootstrap's own shade falls under it on a deep colour in the dark
 // scheme.
 $link-color: $atelier-accent-text !default;
-$link-hover-color: atelier-contrast(
+$link-hover-color: atelier-contrast-all(
   mix($atelier-chrome-page-fg, $link-color, 20%),
-  $atelier-chrome-page-bg,
+  ($atelier-chrome-page-bg, $atelier-surface, $atelier-surface-banner),
   4.5
 ) !default;
 

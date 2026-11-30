@@ -35,7 +35,7 @@ $atelier-terminal-decoration: true !default;
 // value then breaks a site with no preset, so these three are not declared
 // here. A preset sets them with `!global`.
 // Upstream: https://github.com/quarto-dev/quarto-cli/issues/15304
-// Remove when: the minimum Quarto version accepts a `null` value for them.
+// Remove when: the minimum Quarto version includes the fix.
 $blue: null !default;
 $green: null !default;
 $red: null !default;
@@ -165,9 +165,9 @@ $_atelier-brand-base-font: atelier-meta.variable-exists(font-family-base) and $f
   }
 
   // Quarto does not show a Sass `@warn` in the render log, so a reader does
-  // not see this warning yet.
+  // not see this warning yet. When the fix lands, remove only this note.
   // Upstream: https://github.com/quarto-dev/quarto-cli/issues/15307
-  // Remove when: Quarto shows the warning. Then remove only this note.
+  // Remove when: the minimum Quarto version includes the fix.
   @if $atelier-scheme == light and tone($body-bg) == "light" {
     @warn "The terminal preset is dark; brand light values are ignored.";
   }

@@ -90,15 +90,20 @@ local function served_path(relative_output)
 end
 
 --- Build the `og:url` for the page.
---- Uses `extensions.atelier.site-url`, because Quarto keeps the `website`
---- block out of the metadata it hands to Lua filters. Anchor the two together
---- in `_quarto.yml` so the URL is written once, and so this matches the
---- canonical link Quarto builds from `website.site-url`.
+--- Uses `extensions.atelier.site-url` when it is set, and else `website.site-url`
+--- from the project metadata, because Quarto keeps the `website` block out of
+--- the metadata of a filter. Both give the URL that Quarto builds the canonical
+--- link from.
 --- @param meta table The document metadata
 --- @param relative_output string The output path relative to the project root
---- @return string|nil The absolute URL, or nil when `site-url` is unset
+--- @return string|nil The absolute URL, or nil when no `site-url` is set
 local function page_url(meta, relative_output)
   local site_url = meta_mod.get_metadata_value(meta, EXTENSION_NAME, 'site-url')
+  if str.is_empty(site_url) then
+    local project = meta_mod.get_project_metadata()
+    local website = project and project.website
+    site_url = type(website) == 'table' and website['site-url'] or nil
+  end
   if str.is_empty(site_url) then
     return nil
   end

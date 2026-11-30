@@ -39,6 +39,7 @@
 // - depth: how many levels under the chapter it lists.
 #let atelier-chapter-entries(chapter, depth) = {
   let next = query(heading.where(level: 1).after(chapter.location(), inclusive: false))
+    .filter(it => it.bookmarked != true)
   let scope = selector(heading).after(chapter.location(), inclusive: false)
   if next.len() > 0 {
     scope = scope.before(next.first().location(), inclusive: false)
@@ -93,13 +94,19 @@
 // is not outlined, such as the title of the table of contents, stays as it
 // is. With `chapter-dividers`, a chapter or a book part starts a divider
 // page; with `chapter-contents` only, a chapter starts a new page.
-// atelier-chapter-end() follows each level-1 heading and ends that page.
+// A heading inside a block, such as a callout, starts no page:
+// `atelier-typst.lua` marks it with `bookmarked: true`. A state cannot mark
+// it, because Typst stops on a page break in a container in the first
+// layout pass, before the state has its value.
+// atelier-chapter-end() follows each level-1 heading of the top level and
+// ends that page.
 // - it: the heading.
 // - switches: the five report switches.
 #let atelier-chapter(it, switches) = {
   if not it.outlined { return it }
   let dividers = switches.at("chapter-dividers")
-  if not dividers and not switches.at("chapter-contents") { return atelier-terminal-chapter(it) }
+  let paged = dividers or switches.at("chapter-contents")
+  if not paged or it.bookmarked == true { return atelier-terminal-chapter(it) }
   pagebreak(weak: true)
   if not dividers { return atelier-terminal-chapter(it) }
   atelier-surface("divider")

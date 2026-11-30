@@ -92,10 +92,8 @@
 				// With auto-filename, Code Window names the window after its language,
 				// or `default` when it has none. The language label replaces that
 				// name, so the header shows the language once, or no name at all.
-				// Code Window marks such a window `code-window-auto` when its
-				// post-render filter runs, and marks the code block `cw-auto` when it
-				// does not.
-				var named = codeWindow.classList.contains("code-window-auto") || pre.classList.contains("cw-auto");
+				// Its post-render filter marks such a window `code-window-auto`.
+				var named = codeWindow.classList.contains("code-window-auto");
 				var windowName = named && header.querySelector(":scope > pre");
 				var shownName = windowName && windowName.textContent.trim().toLowerCase();
 				var unnamed = shownName === "default";

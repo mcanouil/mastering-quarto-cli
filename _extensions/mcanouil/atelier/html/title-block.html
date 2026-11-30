@@ -11,9 +11,11 @@ The row holds the logo (`atelier-title-logo`, written by
 toggle that `html/scripts/a11y-fixes.html` moves into it.
 A partial cannot add to the title block of Quarto, and a script that moves
 the logo leaves the page with no logo when JavaScript is off.
+The logo row is a design choice of the theme, not a Quarto defect, so no
+upstream issue is filed.
 The manuscript title block is not supported.
-Upstream: none filed (no hook in the title block for extra content).
-Remove when: Quarto gives the title block a hook for extra content.
+Related upstream: https://github.com/quarto-dev/quarto-cli/issues/1918 (position of the colour scheme toggle)
+Remove when: never.
 -->
 $if(title-block-banner)$
 <header id="title-block-header" class="quarto-title-block default$if(quarto-template-params.banner-header-class)$ $quarto-template-params.banner-header-class$$endif$">

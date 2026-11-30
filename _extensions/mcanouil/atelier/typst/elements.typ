@@ -75,15 +75,19 @@
 #let VerbatimStringTok(s) = atelier-tok("VerbatimStringTok", s)
 #let WarningTok(s) = atelier-tok("WarningTok", s)
 
-// Answer inline code: the code ink on the strong surface, as in HTML.
-// - s: the code.
-#let atelier-inline-code(s) = box(
+// Answer the box of inline code: the strong surface, as in HTML.
+// - body: the code.
+#let atelier-inline-box(body) = box(
   fill: atelier-colour("surface-strong"),
   inset: (x: 0.3em, y: 0pt),
   outset: (y: 0.25em),
   radius: calc.min(atelier-radius, 3pt),
-  text(fill: atelier-colour("code-ink"), raw(s)),
+  body,
 )
+
+// Answer inline code with no language: the code ink in the inline box.
+// - s: the code.
+#let atelier-inline-code(s) = atelier-inline-box(text(fill: atelier-colour("code-ink"), raw(s)))
 
 // Answer the code-window theme of a surface: the code block surface and its
 // border on the page, or the terminal colours.

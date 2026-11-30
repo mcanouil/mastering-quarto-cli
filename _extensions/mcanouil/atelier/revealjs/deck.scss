@@ -236,7 +236,8 @@ html.print-pdf:root {
 // Quarto sets `display` inline on the footer, to show the footer of the deck
 // or the footer of a slide. The row inside the footer of the deck holds the
 // layout, so that toggle works.
-.reveal.reveal > .footer {
+.reveal.reveal > .footer,
+html.print-pdf .reveal.reveal .pdf-page > .footer {
   left: 0;
   right: 0;
   bottom: var(--atelier-row-bottom);
@@ -430,43 +431,93 @@ html.print-pdf:root {
   bottom: calc(var(--atelier-row-bottom) + var(--atelier-row-height) + var(--atelier-row-gap));
 }
 
+// THE SLIDE STATES
+// Reveal.js puts the `data-state` of the current slide on the viewport. A
+// PDF export puts each slide on its own page, and the viewport takes the
+// states of every slide. So on screen a rule keys on the state of the
+// viewport, and in print on the class of the slide of the page.
+// `atelier-revealjs.lua` writes the same pairs for the logo rules.
+// Remove when: never.
+@mixin slide-state($state, $slide) {
+  html:not(.print-pdf) .#{$state} .reveal {
+    @content;
+  }
+
+  html.print-pdf .reveal .pdf-page:has(> section#{$slide}) {
+    @content;
+  }
+}
+
 // The title slide shows only the centre slot of the footer. The title slide
 // and the section slides show no slide number. `visibility: hidden` keeps
 // the place of each item, so the row does not move from slide to slide, and
-// it takes the hidden buttons out of the tab order. `atelier-revealjs.lua`
-// gives these slides their `data-state`.
+// it takes the hidden buttons out of the tab order.
 // Remove when: never.
-.atelier-title-state .reveal :is(.slide-menu-button, .slide-chalkboard-buttons, .slide-number, .footer .atelier-slot-left, .footer .atelier-slot-end),
-.atelier-no-number-state .reveal .slide-number {
-  visibility: hidden;
+@include slide-state("atelier-title-state", ".atelier-title-slide") {
+  :is(.slide-menu-button, .slide-chalkboard-buttons, .slide-number, .footer .atelier-slot-left, .footer .atelier-slot-end) {
+    visibility: hidden;
+  }
+
+  .footer .atelier-title-rights {
+    display: inline;
+  }
+
+  > .footer.footer {
+    height: auto;
+    min-height: var(--atelier-row-height);
+  }
+
+  .footer .atelier-footer-row {
+    grid-template-columns: var(--atelier-row-left) 1fr var(--atelier-row-left);
+    min-height: var(--atelier-row-height);
+  }
+
+  .footer .atelier-slot-centre {
+    overflow: visible;
+    text-wrap: balance;
+    white-space: normal;
+  }
 }
 
-.atelier-title-state .reveal .footer .atelier-title-rights {
-  display: inline;
+@include slide-state("atelier-no-number-state", ".atelier-section") {
+  .slide-number {
+    visibility: hidden;
+  }
 }
 
-.atelier-title-state .reveal.reveal > .footer {
+@include slide-state("atelier-section-state", ".atelier-section:not(.dark)") {
+  :is(.footer, .slide-number, .slide-number a, .controls, .slide-menu-button a, .slide-chalkboard-buttons) {
+    color: var(--atelier-navbar-muted);
+  }
+
+  .progress {
+    color: var(--atelier-navbar-accent);
+  }
+}
+
+// THE PDF EXPORT
+// Quarto draws one footer for the whole deck, as a fixed element, so a PDF
+// export shows the same footer on each page, and the footer of a slide on
+// none. `revealjs/bottom-row.html` gives each page a copy of the footer of
+// its slide, or else of the deck, with the slide number of the page in the
+// place that the end slot keeps for it.
+// Remove when: never.
+html.print-pdf .reveal.reveal > .footer {
+  display: none;
+}
+
+html.print-pdf .reveal.reveal .pdf-page > .footer {
+  position: absolute;
+}
+
+html.print-pdf .reveal .pdf-page .atelier-slot-number {
+  width: auto;
+}
+
+html.print-pdf .reveal.reveal .atelier-slot-number > .slide-number {
+  position: static;
   height: auto;
-  min-height: var(--atelier-row-height);
-}
-
-.atelier-title-state .reveal .footer .atelier-footer-row {
-  grid-template-columns: var(--atelier-row-left) 1fr var(--atelier-row-left);
-  min-height: var(--atelier-row-height);
-}
-
-.atelier-title-state .reveal .footer .atelier-slot-centre {
-  overflow: visible;
-  text-wrap: balance;
-  white-space: normal;
-}
-
-.atelier-section-state .reveal :is(.footer, .slide-number, .slide-number a, .controls, .slide-menu-button a, .slide-chalkboard-buttons) {
-  color: var(--atelier-navbar-muted);
-}
-
-.atelier-section-state .reveal .progress {
-  color: var(--atelier-navbar-accent);
+  font-size: inherit;
 }
 
 .reveal .slides section.atelier-title-slide h1.title {
@@ -809,6 +860,24 @@ html.print-pdf:root {
   mask-image: var(--atelier-motif);
   mask-repeat: no-repeat;
   mask-size: contain;
+}
+
+// The PDF export rasterises a masked box with a hairline along its edges, so
+// print draws the motif as a coloured image instead of a mask.
+html.print-pdf .reveal .slide-background.atelier-motif::after {
+  mask-image: none;
+  background-color: transparent;
+  background-image: var(--atelier-motif-image);
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: top right;
+}
+
+// A rule of the Reveal.js theme gives the skip link of the a11y plugin
+// `position: relative`, so the centring of the plugin does not apply and the
+// link sticks out of the right edge of a 320 px window when it has the focus.
+.reveal a.revealjs-a11y-skip-link {
+  position: absolute;
 }
 
 @media (forced-colors: active) {

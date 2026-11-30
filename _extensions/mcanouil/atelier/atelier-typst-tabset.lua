@@ -13,7 +13,11 @@
 --- at level 1 when the source has a level-1 heading, and at level 2
 --- otherwise, which Quarto then moves up to level 1. A nested tabset moves
 --- with the tabset around it, then under the heading before it.
---- The tabset keeps its identifier and its other classes on a plain Div.
+--- A tabset with other classes or attributes stays a Div around its tabs, so
+--- they still apply to the tabs. A tabset with only an identifier keeps it on
+--- a Typst label before the tabs, so a link to the tabset still works and the
+--- tabs stay in the block list around the tabset: Typst writes a Div as a
+--- container, where the tabs get no chapter page.
 --- Remove when: never. The levels are an Atelier choice, not a copy of a
 --- Quarto behaviour.
 --- The filter runs in Typst only, before offset-headings, so it reads the
@@ -70,9 +74,10 @@ local in_order
 
 --- Move the headings of a tabset under the heading before it, and remove
 --- the tabset class, also from a tabset with no tab heading, so Quarto never
---- falls back to its own rendering.
+--- falls back to its own rendering. A tabset with only an identifier becomes
+--- a Typst label, then the tabs.
 --- @param div pandoc.Div
---- @return pandoc.Div|nil
+--- @return pandoc.Blocks|nil
 --- @return boolean|nil False, so the walk does not enter the tabset again
 local function flatten_tabset(div)
   if not is_tabset(div) then
@@ -103,7 +108,15 @@ local function flatten_tabset(div)
   div.content = div.content:walk(in_order)
   parent_level = outer_level
   div.classes = div.classes:filter(function(class) return class ~= TABSET_CLASS end)
-  return div, false
+  if #div.classes > 0 or #div.attributes > 0 then
+    return div, false
+  end
+  local blocks = pandoc.Blocks({})
+  if div.identifier ~= '' then
+    blocks:insert(pandoc.RawBlock('typst', '#metadata(none) <' .. div.identifier .. '>'))
+  end
+  blocks:extend(div.content)
+  return blocks, false
 end
 
 --- Record whether the source has a level-1 heading, as Quarto does.

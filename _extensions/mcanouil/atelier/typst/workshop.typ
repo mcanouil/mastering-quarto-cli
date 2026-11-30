@@ -124,7 +124,7 @@
 // Answer the heading of the answers at the end of a handout, on a new page.
 #let atelier-ws-answers-heading() = {
   pagebreak(weak: true)
-  heading(level: 1, atelier-labels.at("answers-title"))
+  heading(level: 1, numbering: none, atelier-labels.at("answers-title"))
 }
 
 // Answer the funding section: a heading of the level of the CRediT heading,

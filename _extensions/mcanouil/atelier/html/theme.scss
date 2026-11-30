@@ -33,6 +33,33 @@ $border-color: null;
 
 /*-- scss:mixins --*/
 
+// The colours of the sidebar entries, for the docked and the floating sidebar.
+@mixin atelier-sidebar-items {
+  .sidebar-item-container {
+    color: var(--atelier-sidebar-fg);
+  }
+
+  .sidebar-item-container:hover,
+  .sidebar-item-container:focus-within,
+  .sidebar-item-container .active,
+  .sidebar-item-container [aria-current="page"],
+  .sidebar-item-container .sidebar-link > code {
+    color: var(--atelier-sidebar-accent);
+  }
+
+  // A sidebar entry with text and no href or contents is a group label; Quarto
+  // renders it as a bare span, in the same colour as a link.
+  .sidebar-item-container.disabled,
+  .sidebar-item > .menu-text,
+  .sidebar-item-toggle {
+    color: var(--atelier-sidebar-muted);
+  }
+
+  .sidebar-item-toggle:hover {
+    color: var(--atelier-sidebar-accent);
+  }
+}
+
 // `$bar` is `navbar` or `sidebar`, the prefix of the `--atelier-<bar>-*`
 // properties.
 @mixin atelier-bar($bar) {
@@ -323,10 +350,10 @@ p.heading {
   max-width: 100%;
   margin-inline: auto;
   padding: 0.75rem;
-  background: $body-bg;
-  border: 1.5px solid $body-color;
+  background: var(--atelier-bg);
+  border: 1.5px solid var(--atelier-fg);
   border-radius: $border-radius-lg;
-  box-shadow: 4px 4px 0 0 $body-color;
+  box-shadow: 4px 4px 0 0 var(--atelier-fg);
   transform: rotate(var(--atelier-embed-art-tilt, -1.25deg));
   transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -353,12 +380,12 @@ $atelier-hero-title-size: clamp(2.2rem, 5vw, 3.4rem) !default;
 $atelier-hero-figure-max-width: 320px !default;
 $atelier-card-min-width: 13rem !default;
 
-$atelier-landing-accent: atelier-theme-contrast($primary, $body-bg) !default;
-$atelier-landing-muted: atelier-theme-contrast($text-muted, $body-bg) !default;
+$atelier-landing-accent: atelier-theme-contrast-all($primary, ($body-bg, body-mix(95%))) !default;
+$atelier-landing-muted: atelier-theme-contrast-all($text-muted, ($body-bg, body-mix(95%))) !default;
 $atelier-landing-surface: atelier-rendered(body-mix(95%)) !default;
 $atelier-landing-border: var(--atelier-border) !default;
-$atelier-card-muted: atelier-theme-contrast($text-muted, $body-bg) !default;
-$atelier-card-link: atelier-theme-contrast($link-color, $body-bg) !default;
+$atelier-card-muted: atelier-theme-contrast-all($text-muted, ($body-bg, body-mix(95%))) !default;
+$atelier-card-link: atelier-theme-contrast-all($link-color, ($body-bg, body-mix(95%))) !default;
 
 :root {
   --atelier-card-link: #{$atelier-card-link};
@@ -453,10 +480,10 @@ main:has(> .atelier-landing) > #title-block-header {
 
   &.framed img {
     padding: 0.75rem;
-    background: $body-bg;
-    border: 1.5px solid $body-color;
+    background: var(--atelier-bg);
+    border: 1.5px solid var(--atelier-fg);
     border-radius: $border-radius-lg;
-    box-shadow: 4px 4px 0 0 $body-color;
+    box-shadow: 4px 4px 0 0 var(--atelier-fg);
     transform: rotate(var(--atelier-embed-art-tilt, -1.25deg));
   }
 }
@@ -531,7 +558,7 @@ main:has(> .atelier-landing) > #title-block-header {
       height: 1.75rem;
       border-radius: 50%;
       background: $atelier-landing-accent;
-      color: $body-bg;
+      color: var(--atelier-bg);
       font-size: 0.85rem;
       font-variant-numeric: tabular-nums;
     }
@@ -558,10 +585,10 @@ main:has(> .atelier-landing) > #title-block-header {
   flex-direction: column;
   gap: 0.5rem;
   padding: 1.25rem;
-  border: 1.5px solid $body-color;
+  border: 1.5px solid var(--atelier-fg);
   border-radius: $border-radius-lg;
-  background: $body-bg;
-  color: $body-color;
+  background: var(--atelier-bg);
+  color: var(--atelier-fg);
 
   &:is(:hover, :focus-within) {
     box-shadow: 4px 4px 0 0 var(--atelier-accent-mark);
@@ -619,7 +646,7 @@ main:has(> .atelier-landing) > #title-block-header {
     height: 2.5rem;
     border: 1px solid $atelier-landing-border;
     border-radius: $border-radius;
-    background: $body-bg;
+    background: var(--atelier-bg);
     color: $atelier-landing-accent;
     font-size: 1.25rem;
   }
@@ -946,41 +973,17 @@ body.docked {
     border-right: 1px solid var(--atelier-sidebar-border) !important;
   }
 
-  #quarto-sidebar,
-  .sidebar-item-container {
+  #quarto-sidebar {
     color: var(--atelier-sidebar-fg);
   }
 
-  .sidebar-item-container:hover,
-  .sidebar-item-container:focus-within,
-  .sidebar-item-container .active,
-  .sidebar-item-container .sidebar-link > code {
-    color: var(--atelier-sidebar-accent);
-  }
-
-  .sidebar-item-container.disabled {
-    color: var(--atelier-sidebar-muted);
-  }
-
-  // A sidebar entry with text and no href or contents is a group label; Quarto
-  // renders it as a bare span, in the same colour as a link.
-  .sidebar-item > .menu-text {
-    color: var(--atelier-sidebar-muted);
-  }
+  @include atelier-sidebar-items;
 
   // Bootstrap draws an <hr> from currentColor at 25% opacity, which on the dark
   // column is all but invisible; use the border token at full strength.
   .sidebar-navigation .sidebar-divider {
     border-top-color: var(--atelier-sidebar-border);
     opacity: 1;
-  }
-
-  .sidebar-item-toggle {
-    color: var(--atelier-sidebar-muted);
-  }
-
-  .sidebar-item-toggle:hover {
-    color: var(--atelier-sidebar-accent);
   }
 
   .sidebar-title {
@@ -1251,14 +1254,17 @@ body .navbar .gitlink-widget-dropdown {
     overflow: visible;
   }
 
+  // The menu hangs from the navbar, not from its own toggle, so a toggle near
+  // the right edge cannot push the menu past the edge of the viewport.
   .navbar .navbar-collapse .navbar-nav .nav-item.dropdown {
-    position: relative;
+    position: static;
   }
 
   .navbar .dropdown-menu {
     position: absolute;
     top: 100%;
     left: 0;
+    max-width: 100%;
   }
 
   // Quarto orders the collapsed bar as toggler, brand, tools, search and pins
@@ -1559,6 +1565,124 @@ h6.anchored:not(:where(.quarto-listing *, .quarto-appendix-heading)) {
     --bs-btn-color: #{atelier-theme-contrast($primary, #fff)};
     --bs-btn-bg: transparent;
     --bs-btn-border-color: currentcolor;
+  }
+}
+
+// A page with dark paper, or a dark chrome, prints its light ink on white
+// paper, where it cannot be read. In print, such a page takes the ink and the
+// links of a light page. Print drops backgrounds by default, so every surface
+// that is reset here is white as well, for a reader who turns them on.
+$atelier-print-ink: #1a1a1a;
+$atelier-print-muted: #4d4d4d;
+$atelier-print-surface: #f5f5f5;
+$atelier-print-surface-strong: #eaeaea;
+$atelier-print-border: #ccc;
+$atelier-print-link: atelier-theme-contrast($primary, #fff);
+
+// A terminal block paints its own dark surface on a page of any scheme, and
+// print drops that surface, so its light ink is reset in every scheme.
+@media print {
+  :root {
+    --atelier-terminal-bg: #fff;
+    --atelier-terminal-fg: #{$atelier-print-ink};
+    --atelier-terminal-muted: #{$atelier-print-muted};
+    --atelier-terminal-border: #{$atelier-print-border};
+    --atelier-terminal-prompt: #{$atelier-print-link};
+    --atelier-terminal-highlight: #{$atelier-print-surface-strong};
+  }
+}
+
+@if tone($atelier-chrome-bg) == "dark" or tone($body-bg) == "dark" {
+  @media print {
+    :root {
+      --atelier-navbar-bg: #fff;
+      --atelier-navbar-surface: #{$atelier-print-surface};
+      --atelier-navbar-fg: #{$atelier-print-ink};
+      --atelier-navbar-muted: #{$atelier-print-muted};
+      --atelier-navbar-accent: #{$atelier-print-link};
+      --atelier-navbar-border: #{$atelier-print-border};
+    }
+
+    footer.footer,
+    footer.footer .nav-footer,
+    .quarto-title-banner {
+      background: #fff !important;
+      color: $atelier-print-ink !important;
+    }
+  }
+}
+
+@if tone($body-bg) == "dark" {
+  @media print {
+    :root {
+      --atelier-bg: #fff;
+      --atelier-fg: #{$atelier-print-ink};
+      --atelier-heading: #{$atelier-print-ink};
+      --atelier-muted: #{$atelier-print-muted};
+      --atelier-surface: #{$atelier-print-surface};
+      --atelier-surface-strong: #{$atelier-print-surface-strong};
+      --atelier-border: #{$atelier-print-border};
+      --atelier-link: #{$atelier-print-link};
+      --atelier-link-hover: #{$atelier-print-link};
+      --atelier-accent-text: #{$atelier-print-link};
+      --atelier-accent-ink: #{$atelier-print-link};
+      --atelier-code-ink: #{$atelier-print-ink};
+      --bs-body-bg: #fff;
+      --bs-body-color: #{$atelier-print-ink};
+      --bs-link-color: #{$atelier-print-link};
+      --bs-link-hover-color: #{$atelier-print-link};
+    }
+
+    body {
+      background: #fff;
+      color: $atelier-print-ink;
+    }
+
+    :is(h1, h2, h3, h4, h5, h6) {
+      color: $atelier-print-ink;
+    }
+
+    a:not(.btn) {
+      color: $atelier-print-link;
+    }
+
+    // The syntax colours and the callout ink are baked for the dark paper.
+    // `content.scss` sets the callout ink on the callout itself, with the same
+    // specificity and a later place in the cascade.
+    .callout {
+      --atelier-callout-ink: #{$atelier-print-ink} !important;
+    }
+
+    pre,
+    code,
+    pre code span {
+      color: $atelier-print-ink !important;
+    }
+
+    // The landing styles paint their ink and surfaces from colours baked for
+    // the dark paper.
+    .atelier-eyebrow,
+    .atelier-card iconify-icon {
+      color: $atelier-print-link;
+    }
+
+    .atelier-lead,
+    .atelier-detail,
+    .atelier-card p {
+      color: $atelier-print-muted;
+    }
+
+    .atelier-hero.banner {
+      border-color: $atelier-print-border;
+      background: transparent;
+    }
+
+    // Print drops backgrounds, so the number of a legend takes the ink itself.
+    .atelier-legend ol > li::before {
+      background: transparent;
+      border: 1px solid $atelier-print-ink;
+      color: $atelier-print-ink;
+    }
   }
 }
 

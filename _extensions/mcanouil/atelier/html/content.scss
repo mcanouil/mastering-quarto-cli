@@ -939,8 +939,8 @@ div.quarto-post {
 
 .quarto-grid-item.card {
   overflow: hidden;
-  border: 1.5px solid $body-color;
-  background: $body-bg;
+  border: 1.5px solid var(--atelier-fg);
+  background: var(--atelier-bg);
   border-radius: $border-radius-lg;
 
   p.card-img-top > img {
