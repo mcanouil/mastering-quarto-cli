@@ -11,9 +11,13 @@
 --- can put a wide image below the text and let a landscape image fill its
 --- column.
 
-local meta_mod = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/metadata.lua'):gsub('%.lua$', ''))
+local atelier = require(quarto.utils.resolve_path('kit.lua'):gsub('%.lua$', ''))
 local logo = require(quarto.utils.resolve_path('logo.lua'):gsub('%.lua$', ''))
 local palette = require(quarto.utils.resolve_path('palette.lua'):gsub('%.lua$', ''))
+local loader = dofile(quarto.utils.resolve_path('common/lua/loader.lua'))
+local fonts = loader.common('fonts')
+local meta_mod = loader.vendor('metadata')
+local ctx = loader.common('context').new({ name = 'atelier' })
 
 --- Keys of the labels, without the `atelier-` prefix, in output order.
 --- The text comes from the `language` files.
@@ -25,10 +29,7 @@ local LABELS = {
   'announcement-success',
   'announcement-notice',
   'announcement-region',
-  'toc-reading-time',
   'toc-updated',
-  'toc-copy-link',
-  'toc-link-copied',
   'table-scroll',
   'previous',
   'next',
@@ -37,8 +38,6 @@ local LABELS = {
   'page-metadata',
   'home',
   'logo-link',
-  'footnote-back',
-  'code-window',
   'version',
   'opens-in-new-tab',
 }
@@ -94,10 +93,8 @@ end
 --- @type table<integer, string>
 local QUARTO_KEYS = {
   'toggle-dark-mode',
-  'toggle-navigation',
   'search-label',
   'navigation-site-label',
-  'toc-title-website',
 }
 
 --- Read one `language` value, or an empty string when it is missing.
@@ -126,39 +123,30 @@ local function resolve_labels()
   return labels
 end
 
---- Font files to preload, by the base font of a preset: the faces of the
---- body text in the announcement bar and the navbar.
---- @type table<string, table<integer, string>>
-local PRELOAD_FILES = {
-  ['Atkinson Hyperlegible Next'] = { 'AtkinsonHyperlegibleNext-Regular', 'AtkinsonHyperlegibleNext-Bold' },
-  ['JetBrains Mono'] = { 'jetbrains-mono-latin-wght-normal' },
-}
-
---- Preload links for the base font of the preset of each colour scheme,
---- unless the brand sets a base font for that scheme. A face that arrives
---- after the first paint can change where the announcement text wraps, which
---- changes the height of the header and moves the page content.
---- Quarto writes the path of a dependency stylesheet relative to each page,
---- and its `rel` attribute is replaced by the `rel` of `attribs`.
+--- Preload links for the base and monospace fonts of the preset of each
+--- colour scheme, unless the brand sets that font for the scheme. A face that
+--- arrives after the first paint moves the text that uses it: the
+--- announcement text can wrap at another place, which changes the height of
+--- the header, and the glyphs of a code line move inside the line. Every page
+--- has monospace text, in the version pill and the workshop badges, so the
+--- regular monospace face is preloaded on every page, and the bold face on a
+--- page with code, where the highlighting themes use it for some tokens.
+--- @param has_code boolean Whether the page has a code block
 --- @return table<integer, table> The `stylesheets` entries of the preloads
-local function preload_stylesheets()
-  local entries = {}
-  local seen = {}
+local function preload_stylesheets(has_code)
+  local families = {}
   for _, scheme in ipairs({ 'light', 'dark' }) do
-    local brand = quarto.brand.has_mode(scheme) and quarto.brand.get_typography(scheme, 'base')
-    local fonts = palette.PRESET_FONTS[palette.preset(palette.painted_scheme(scheme))] or {}
-    local files = not (brand and brand.family) and PRELOAD_FILES[fonts.base] or {}
-    for _, file in ipairs(files) do
-      if not seen[file] then
-        seen[file] = true
-        local entry = font_entry(file)
-        entry.attribs = { rel = 'preload', as = 'font', type = 'font/woff2', crossorigin = '' }
-        table.insert(entries, entry)
-      end
-    end
+    local preset_fonts = palette.PRESET_FONTS[palette.preset(palette.painted_scheme(scheme))] or {}
+    families[scheme] = {
+      base = not palette.brand_sets_font(scheme, 'base') and preset_fonts.base or nil,
+      monospace = not palette.brand_sets_font(scheme, 'monospace', true) and preset_fonts.monospace or nil,
+    }
   end
-  return entries
+  return fonts.preload(quarto.utils.resolve_path('fonts') .. '/', families, has_code, ctx, { monospace_regular = true })
 end
+
+--- @type boolean Whether the document has a code block, set by the `CodeBlock` step.
+local has_code = false
 
 --- Add the font stylesheet and the font files that the presets use.
 --- @param stylesheets table<integer, table> Entries to write before `fonts/fonts.css`
@@ -173,10 +161,11 @@ local function add_fonts(stylesheets)
   })
 end
 
---- Add the options block to the head.
---- @param meta table The document metadata
+--- Add the options block and the fonts to the head.
+--- @param doc table The document
 --- @return nil
-local function publish_options(meta)
+local function publish_options(doc)
+  local meta = doc.meta
   if quarto.doc.is_format('revealjs') then
     add_fonts({})
     return nil
@@ -185,7 +174,7 @@ local function publish_options(meta)
     return nil
   end
   -- Every page ships the font files of all presets, because a project can also set the preset in its own Sass, which Lua cannot read. The browser downloads a face only when a stylesheet names it or a preload link asks for it.
-  add_fonts(preload_stylesheets())
+  add_fonts(preload_stylesheets(has_code))
   local options = { labels = resolve_labels(), version = read_version(meta), title = logo.site_title() }
   -- With a light and a dark logo, Quarto drops `logo-alt` and writes `alt=""`
   -- on both images. The options carry each logo with its `logo-alt` for
@@ -194,55 +183,15 @@ local function publish_options(meta)
   -- Remove when: the minimum Quarto version includes the fix.
   local logos = {}
   for _, found in ipairs(logo.site_logos()) do
-    local alt = found.light.alt ~= '' and found.light.alt or found.dark.alt
-    if alt ~= '' then
-      logos[#logos + 1] = { light = found.light.path, dark = found.dark.path, alt = alt }
+    if found.alt ~= nil then
+      logos[#logos + 1] = { light = found.light, dark = found.dark, alt = found.alt }
     end
   end
   if #logos > 0 then
     options.logos = logos
   end
-  -- Escape every `<`, so the text cannot open a comment or a tag inside the script.
-  local json = quarto.json.encode(options):gsub('<', '\\u003c')
-  quarto.doc.include_text(
-    'in-header',
-    '<script type="application/json" id="atelier-options">' .. json .. '</script>'
-  )
+  quarto.doc.include_text('in-header', atelier.json_script('atelier-options', options))
   return nil
-end
-
---- Read the line spec of a block as Code Window reads it.
---- `code-window-lines` comes first. `code-line-numbers` is used when it holds
---- a line spec and not `true` or `false`.
---- @param block table The code block
---- @return string|nil The line spec, or nil when the block has none
-local function read_line_spec(block)
-  local spec = block.attributes['code-window-lines']
-  if spec ~= nil and spec ~= '' then
-    return spec
-  end
-  spec = block.attributes['code-line-numbers']
-  if spec == nil or spec == '' or spec == 'true' or spec == 'false' then
-    return nil
-  end
-  return spec
-end
-
---- Copy the line spec of a block to `atelier-highlight`.
---- Quarto documents line highlighting for Reveal.js only, so in HTML it keeps
---- just the `number-lines` class. The code-blocks script marks the lines.
---- @param block table The code block
---- @return table|nil The block with the attribute, or nil when it has no line spec
-local function copy_line_spec(block)
-  if not quarto.doc.is_format('html') or quarto.doc.is_format('revealjs') then
-    return nil
-  end
-  local spec = read_line_spec(block)
-  if spec == nil then
-    return nil
-  end
-  block.attributes['atelier-highlight'] = spec
-  return block
 end
 
 --- The width-to-height ratio from which a hero image counts as wide and goes
@@ -321,5 +270,11 @@ local function mark_hero_images(div)
 end
 
 return {
-  { Meta = publish_options, CodeBlock = copy_line_spec, Div = mark_hero_images },
+  {
+    CodeBlock = function()
+      has_code = true
+    end,
+    Div = mark_hero_images,
+    Pandoc = publish_options,
+  },
 }

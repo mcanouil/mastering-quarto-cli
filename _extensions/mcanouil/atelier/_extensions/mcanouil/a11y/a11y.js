@@ -62,6 +62,7 @@ window.RevealjsA11y =
     const CSS_PREFIX = "revealjs-a11y";
     const STORAGE_PREFIX = "revealjs-a11y-";
 
+    let active = false;
     let deck;
     let config;
     let revealElement;
@@ -286,8 +287,20 @@ window.RevealjsA11y =
       return fallback;
     }
 
+    // The schema reads the string "false" (any case) as `false`, so the plugin
+    // does too. Any other value reads as on.
+    function isEnabled(revealConfig) {
+      const userConfig = revealConfig.revealjsA11y;
+      if (!userConfig || typeof userConfig !== "object") return true;
+      const value = userConfig.enabled;
+      return !(
+        value === false ||
+        (typeof value === "string" && value.toLowerCase() === "false")
+      );
+    }
+
     function resolveConfig(revealConfig) {
-      const userConfig = revealConfig["revealjs-a11y"] || {};
+      const userConfig = revealConfig.revealjsA11y ?? {};
       const merged = Object.assign({}, DEFAULT_CONFIG, normaliseKeys(userConfig));
       merged.slideChangeCue = normaliseCue(
         merged.slideChangeCue,
@@ -658,8 +671,10 @@ window.RevealjsA11y =
     }
 
     function setupSlideLandmarks() {
-      const slides = getLandmarkSlides();
-      slides.forEach((slide, index) => {
+      const leafSlides = [...getLandmarkSlides()].filter(
+        (slide) => !slide.querySelector(":scope > section"),
+      );
+      leafSlides.forEach((slide, index) => {
         if (!slide.getAttribute("role")) {
           slide.setAttribute("role", "region");
         }
@@ -678,8 +693,12 @@ window.RevealjsA11y =
       // document is watched, because the menu, the font dialog, and the
       // transcript sit outside the deck, and a focus in one of them must clear
       // this record.
+      // Quarto 1.11.7 and later (`support.js`, `updateInertSlides`) focus the
+      // deck element itself before they make the slide that is left inert. The
+      // reader is still in the deck, so that focus keeps the record.
       landmarkFocusHandler = (event) => {
         const target = event.target;
+        if (target === revealElement) return;
         lastSlideFocus =
           target instanceof Element && target.closest(".slides section")
             ? target
@@ -1454,7 +1473,7 @@ window.RevealjsA11y =
         role: "option",
         tabindex: "0",
         "data-font": family,
-        style: "font-family: '" + family.replace(/'/g, "\\'") + "'",
+        style: "font-family: '" + family.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'",
       });
       item.textContent = family;
       item.addEventListener("click", () => onPick(family));
@@ -2684,9 +2703,16 @@ window.RevealjsA11y =
       id: "revealjs-a11y",
 
       init: (reveal) => {
+        // A deck with `enabled: false` gets nothing from the plugin: no
+        // handler, no element and no style.
+        if (!isEnabled(reveal.getConfig())) return;
+
+        active = true;
         deck = reveal;
         config = resolveConfig(deck.getConfig());
         revealElement = deck.getRevealElement();
+        // The print rules of the stylesheet apply only below this class.
+        revealElement.classList.add(CSS_PREFIX);
         const isPrintPdf = isPrintPdfView();
 
         if (!isPrintPdf) {
@@ -2752,6 +2778,7 @@ window.RevealjsA11y =
       },
 
       destroy: () => {
+        if (!active) return;
         const skipLink = revealElement.querySelector(
           `.${CSS_PREFIX}-skip-link`,
         );
@@ -2763,6 +2790,7 @@ window.RevealjsA11y =
 
         toggleHighContrastClass(false);
         revealElement.classList.remove(
+          CSS_PREFIX,
           `${CSS_PREFIX}-focus-indicators`,
           `${CSS_PREFIX}-reduced-motion`,
           `${CSS_PREFIX}-link-highlight`,

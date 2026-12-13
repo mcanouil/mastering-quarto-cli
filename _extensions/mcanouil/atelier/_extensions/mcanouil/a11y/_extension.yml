@@ -1,7 +1,7 @@
 title: Reveal.js A11y
 author: Mickaël Canouil
-version: 0.3.1
-quarto-required: ">=1.9.36"
+version: 0.4.1
+quarto-required: ">=1.11.9"
 contributes:
   revealjs-plugins:
     - name: RevealjsA11y
@@ -10,6 +10,6 @@ contributes:
       stylesheet:
         - a11y.css
       config:
-        revealjs-a11y: true
-source: mcanouil/quarto-revealjs-a11y@0.3.1
+        revealjsA11y: {}
+source: mcanouil/quarto-revealjs-a11y@0.4.1
 source-type: github
