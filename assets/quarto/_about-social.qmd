@@ -1,5 +1,5 @@
 ::: {layout="[0.20, -0.025, 0.375, 0.40]" layout-valign="center"}
-![](https://github.com/mcanouil.png){.picture}
+![](https://github.com/mcanouil.png){.picture fig-alt="Portrait of Mickaël Canouil, from his GitHub profile"}
 
 ::: {}
 - [{{< iconify fa6-solid:house-chimney-user >}} mickael.canouil.fr](https://mickael.canouil.fr/){style="text-decoration: none;"}

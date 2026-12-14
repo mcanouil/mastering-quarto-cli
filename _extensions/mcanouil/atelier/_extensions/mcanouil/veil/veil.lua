@@ -213,7 +213,7 @@ local function read_meta(meta)
   resolved = resolve_state(options, known)
   slide_level = tonumber(as_string(meta['slide-level'])) or tonumber(PANDOC_WRITER_OPTIONS.slide_level) or 2
   strings = language.strings(meta)
-  collect.configure(resolved, not has_runtime())
+  collect.configure(resolved, not has_runtime(), checker)
   return meta
 end
 
@@ -256,8 +256,10 @@ end
 local handlers = collect.filter()
 handlers.Pandoc = check_document
 
-return {
+--- The guard reads the `enabled` switch first. When the switch is off, no
+--- table runs, so the content stays as written and no `#veil-config` is added.
+return check.guard(checker, {
   { Meta = read_meta },
   { Blocks = apply_structure },
   handlers,
-}
+})

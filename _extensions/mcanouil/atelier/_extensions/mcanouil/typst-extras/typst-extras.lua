@@ -8,6 +8,12 @@
 ---   With no option and no markup, the document is left unchanged.
 
 local options_module = require(quarto.utils.resolve_path('_modules/options.lua'):gsub('%.lua$', ''))
+local schema = require(quarto.utils.resolve_path('_vendor/quarto-wizard/schema.lua'):gsub('%.lua$', ''))
+local check = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/schema-check.lua'):gsub('%.lua$', ''))
+
+--- The schema check, built once and used for every document.
+--- A schema that cannot be read is reported and the render carries on.
+local checker = check.new(schema, 'typst-extras')
 
 --- Modules to run, in order.
 --- @type table[]
@@ -15,6 +21,7 @@ local modules = {
   require(quarto.utils.resolve_path('_modules/sections.lua'):gsub('%.lua$', '')),
   require(quarto.utils.resolve_path('_modules/list-of.lua'):gsub('%.lua$', '')),
   require(quarto.utils.resolve_path('_modules/math-alt.lua'):gsub('%.lua$', '')),
+  require(quarto.utils.resolve_path('_modules/fig-alt.lua'):gsub('%.lua$', '')),
   require(quarto.utils.resolve_path('_modules/watermark.lua'):gsub('%.lua$', '')),
 }
 
@@ -28,6 +35,13 @@ local options = {}
 local function read_options(meta)
   options = options_module.read(meta)
   return meta
+end
+
+--- Check the attributes of a Div or Span against the schema.
+--- This runs before any module changes the element, so each element is checked once.
+--- @param el pandoc.Div|pandoc.Span
+local function check_element(el)
+  checker:element(el)
 end
 
 --- Run the modules on the document.
@@ -45,7 +59,8 @@ local function process_document(doc)
   return doc
 end
 
-return {
+return check.guard(checker, {
   { Meta = read_options },
+  { Div = check_element, Span = check_element },
   { Pandoc = process_document }
-}
+})

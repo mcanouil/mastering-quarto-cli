@@ -16,11 +16,10 @@
  *
  * Configuration:
  * ```yaml
- * extensions:
- *   codefrag:
- *     enabled: true            # default
- *     patch-tooltip-overflow: true  # default; set false to keep Quarto's appendTo
- *     on-annotation-shown: function (info) { ... }
+ * revealjs-codefrag:
+ *   enabled: true            # default; false leaves the deck as Quarto made it
+ *   patch-tooltip-overflow: true  # default; set false to keep Quarto's appendTo
+ *   on-annotation-shown: myHandler  # name of a global function, window.myHandler
  * ```
  *
  * Custom annotation fragment indices:
@@ -28,13 +27,6 @@
  * library(dplyr)            # <1>
  * mtcars |>                 # <2>
  *   filter(mpg > 20)        # <3>
- * ```
- *
- * Custom line-highlight fragment indices:
- * ```{.r code-line-numbers="|2|3" code-line-fragment-indices="1,2,4"}
- * line1
- * line2
- * line3
  * ```
  */
 
@@ -64,11 +56,57 @@ window.RevealJsCodefrag = function () {
   }
 
   /**
+   * @param {Element} anchor
+   * @returns {boolean} True if the anchor is inside the scrolled window of its code.
+   */
+  function isInCodeWindow(anchor) {
+    const code = anchor.closest("code");
+    if (!code) return false;
+    const mark = anchor.getBoundingClientRect();
+    const frame = code.getBoundingClientRect();
+    return mark.top >= frame.top && mark.bottom <= frame.bottom;
+  }
+
+  /**
+   * Reveal.js scrolls each highlight copy to its lines, but not the original
+   * code, so the anchor that the reader sees can be in any visible copy.
+   * @param {ParentNode} root Element or document to search.
+   * @param {string} targetCell
+   * @param {string} targetAnnotation
+   * @returns {Element|null} Anchor in the top visible copy (highlight copies,
+   *   then the original code) that shows its line, else the anchor in the top
+   *   visible copy.
+   */
+  function findShownAnchor(root, targetCell, targetAnnotation) {
+    const selector = buildAnchorSelector(targetCell, targetAnnotation);
+    const candidates = [
+      ...root.querySelectorAll(`${SEL_HIGHLIGHT_FRAGMENT}.visible ${selector}`),
+    ].reverse();
+    const original = root.querySelector(`code:not(.fragment) > ${selector}`);
+    if (original) candidates.push(original);
+    return candidates.find(isInCodeWindow) ?? candidates[0] ?? null;
+  }
+
+  /**
    * @param {Object} config
    * @returns {Object} Plugin options namespace, or an empty object.
    */
   function getCodefragOptions(config) {
-    return config["extensions"]?.["codefrag"] ?? {};
+    return config.revealjsCodefrag ?? {};
+  }
+
+  /**
+   * Read a boolean option that defaults to `true`. The schema reads the
+   * string "false" as `false`, so the plugin does too. Any other value
+   * reads as `true`.
+   * @param {Object} config
+   * @param {string} key
+   * @returns {boolean}
+   */
+  function getSwitch(config, key) {
+    const value = getCodefragOptions(config)[key];
+    if (typeof value === "string") return value.toLowerCase() !== "false";
+    return value !== false;
   }
 
   /**
@@ -76,8 +114,7 @@ window.RevealJsCodefrag = function () {
    * @returns {boolean} True if enabled (default).
    */
   function getEnabled(config) {
-    const value = getCodefragOptions(config)["enabled"];
-    return typeof value === "boolean" ? value : true;
+    return getSwitch(config, "enabled");
   }
 
   /**
@@ -85,20 +122,22 @@ window.RevealJsCodefrag = function () {
    * @returns {boolean} True when the appendTo patch should run (default).
    */
   function getPatchTooltipOverflow(config) {
-    const value = getCodefragOptions(config)["patch-tooltip-overflow"];
-    return typeof value === "boolean" ? value : true;
+    return getSwitch(config, "patch-tooltip-overflow");
   }
 
   /**
    * @param {Object} config
-   * @returns {Function|null} User callback invoked after an annotation shows.
+   * @returns {string|null} Name of the global function to run after an
+   *   annotation shows.
    */
   function getOnAnnotationShown(config) {
     const value = getCodefragOptions(config)["on-annotation-shown"];
-    return typeof value === "function" ? value : null;
+    const name = typeof value === "string" ? value.trim() : "";
+    return name || null;
   }
 
-  let onAnnotationShownCallback = null;
+  let onAnnotationShownName = null;
+  let warnedMissingCallback = false;
   let patchTooltipOverflow = true;
 
   /**
@@ -133,16 +172,28 @@ window.RevealJsCodefrag = function () {
   }
 
   /**
-   * Run the user-supplied onAnnotationShown callback, swallowing any
+   * Run the global function named by `on-annotation-shown`, swallowing any
    * exception with a console.error so a faulty hook cannot break navigation.
+   * The name is looked up on each call, so a script that loads after the
+   * plugin can still define the function.
    *
    * @param {Element} anchor
    * @param {Element|null} slide
    */
   function fireAnnotationShown(anchor, slide) {
-    if (!onAnnotationShownCallback) return;
+    if (!onAnnotationShownName) return;
+    const callback = window[onAnnotationShownName];
+    if (typeof callback !== "function") {
+      if (!warnedMissingCallback) {
+        warnedMissingCallback = true;
+        console.warn(
+          `[codefrag] on-annotation-shown names "${onAnnotationShownName}", but window.${onAnnotationShownName} is not a function. Define it in a script, for example through include-in-header.`
+        );
+      }
+      return;
+    }
     try {
-      onAnnotationShownCallback({
+      callback({
         anchor,
         slide,
         targetCell: anchor.dataset.targetCell,
@@ -183,8 +234,6 @@ window.RevealJsCodefrag = function () {
 
   /**
    * Emit a warning when a fragment-index list contains invalid tokens.
-   * Centralises the "early validation" phase so each consumer of
-   * parseFragmentIndices() reports identically with cell context.
    *
    * @param {string} attribute - Source attribute name for the warning.
    * @param {Array<{ position: number, value: string }>} invalid - Bad tokens.
@@ -343,8 +392,7 @@ window.RevealJsCodefrag = function () {
    * @param {string} targetAnnotation
    */
   function showAnnotationTooltip(targetCell, targetAnnotation) {
-    const selector = buildAnchorSelector(targetCell, targetAnnotation);
-    const anchor = document.querySelector(selector);
+    const anchor = findShownAnchor(document, targetCell, targetAnnotation);
     if (!anchor) return;
 
     const slide = anchor.closest("section");
@@ -467,63 +515,6 @@ window.RevealJsCodefrag = function () {
   }
 
   /**
-   * Reassign fragment indices on line-highlight clones when the code block
-   * specifies `code-line-fragment-indices`.
-   *
-   * `indices[0]` corresponds to step 0 (the original `<code>`, not a
-   * fragment clone) and is skipped.  `indices[i+1]` maps to the i-th
-   * clone.  Must run during plugin init (after QuartoLineHighlight has
-   * created clones but before Reveal.js sortAll normalises indices) so
-   * that custom indices participate in the same normalisation pass as
-   * other explicit fragment indices on the slide.
-   */
-  function applyLineHighlightIndices() {
-    const codeBlocks = document.querySelectorAll(
-      ".reveal .slides div.sourceCode[data-code-line-fragment-indices]"
-    );
-
-    for (const sourceCodeDiv of codeBlocks) {
-      const parsed = parseFragmentIndices(
-        sourceCodeDiv.getAttribute("data-code-line-fragment-indices")
-      );
-      warnInvalidFragmentIndices(
-        "code-line-fragment-indices",
-        parsed.invalid,
-        sourceCodeDiv
-      );
-      const indices = parsed.indices;
-      if (indices.length === 0) continue;
-
-      const pre = sourceCodeDiv.querySelector("pre");
-      if (!pre) continue;
-
-      const clones = pre.querySelectorAll(SEL_HIGHLIGHT_FRAGMENT);
-      if (clones.length === 0) {
-        console.warn(
-          "[codefrag] code-line-fragment-indices specified but no line-highlight clones found. Is code-line-numbers missing?",
-          sourceCodeDiv
-        );
-        continue;
-      }
-
-      const expectedCount = clones.length + 1;
-      if (indices.length !== expectedCount) {
-        console.warn(
-          `[codefrag] Code block has ${expectedCount} highlight steps but ${indices.length} line fragment indices specified.`,
-          sourceCodeDiv
-        );
-      }
-
-      for (const [i, clone] of clones.entries()) {
-        const idx = indices[i + 1];
-        if (idx != null) {
-          clone.setAttribute("data-fragment-index", idx);
-        }
-      }
-    }
-  }
-
-  /**
    * Phase 2: Create annotation fragments for line-highlight code blocks.
    * Must run on ready (after Reveal.js sortAll has assigned final
    * fragment indices to highlight steps).
@@ -535,8 +526,8 @@ window.RevealJsCodefrag = function () {
    * Annotations matched to a highlight clone share its fragment index
    * (same step). Unmatched annotations are appended after the highest
    * fragment index on the slide, one per new step, to avoid colliding
-   * with other fragments. Highlight-clone indices (set by Phase 1 and/or
-   * Reveal.js sortAll) are never rewritten.
+   * with other fragments. Highlight-clone indices (set by Quarto's
+   * line-highlight plugin and/or Reveal.js sortAll) are never rewritten.
    */
   function setupLineHighlightAnnotations() {
     const pendingBlocks = document.querySelectorAll(
@@ -801,8 +792,7 @@ window.RevealJsCodefrag = function () {
   function showPdfAnnotation(page, targetCell, targetAnnotation) {
     if (typeof window.tippy !== "function") return;
 
-    const selector = buildAnchorSelector(targetCell, targetAnnotation);
-    const anchor = page.querySelector(selector);
+    const anchor = findShownAnchor(page, targetCell, targetAnnotation);
     if (!anchor) return;
 
     // Find the annotation content from the description list on this page.
@@ -894,6 +884,7 @@ window.RevealJsCodefrag = function () {
       if (steps.length === 0) continue;
 
       const pageElement = slide.closest(".pdf-page") || slide;
+      const template = pageElement.cloneNode(true);
 
       // Show annotation 0 on the original page.
       setFragmentState(pageElement, steps[0].index, steps[0].index);
@@ -906,16 +897,16 @@ window.RevealJsCodefrag = function () {
       // Clone for each remaining annotation step.
       let insertAfter = pageElement;
       for (let i = 1; i < steps.length; i++) {
-        const clone = pageElement.cloneNode(true);
+        const clone = template.cloneNode(true);
         setFragmentState(clone, steps[i].index, steps[i].index);
+        // findShownAnchor reads the layout, which a detached clone does not have.
+        insertAfter.parentNode.insertBefore(clone, insertAfter.nextSibling);
+        insertAfter = clone;
         showPdfAnnotation(
           clone,
           steps[i].targetCell,
           steps[i].targetAnnotation
         );
-
-        insertAfter.parentNode.insertBefore(clone, insertAfter.nextSibling);
-        insertAfter = clone;
       }
     }
   }
@@ -943,16 +934,20 @@ window.RevealJsCodefrag = function () {
 
     init: function (deck) {
       const config = deck.getConfig();
+      // A deck with `enabled: false` gets nothing from the plugin: no
+      // fragment, no tooltip patch and no style.
+      if (!getEnabled(config)) return;
+
+      // The stylesheet applies only below this class.
+      deck.getRevealElement().classList.add("codefrag");
+
       patchTooltipOverflow = getPatchTooltipOverflow(config);
-      onAnnotationShownCallback = getOnAnnotationShown(config);
+      onAnnotationShownName = getOnAnnotationShown(config);
 
       if (patchTooltipOverflow) deck.on("ready", patchAnnotationTooltips);
 
-      if (!getEnabled(config)) return;
-
       // Phase 1: before Reveal.js sortAll() for correct DOM-order indexing.
       createAnnotationFragments();
-      applyLineHighlightIndices();
 
       // Phase 2: after sortAll() has assigned final highlight indices.
       deck.on("ready", setupLineHighlightAnnotations);
